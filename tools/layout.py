@@ -37,7 +37,7 @@ ROOMS = {
             "atm": (54, 30, 44, 66),
             "table": (112, 66, 78, 38),
             "renze": (196, 96, 32, 40),      # hit box around the vendor
-            "app_repo": (236, 14, 78, 90),
+            "app_repo": (226, 14, 74, 90),
         },
         "boxes": [
             ((0, 96), (230, 96), (230, 143), (0, 143)),
@@ -105,6 +105,48 @@ ACTOR_OBJECT = {
     "annejan": "annejan",
 }
 
+# Room travel.  Every exit is a hotspot the scripts put on the room edge;
+# walking Tanja into it starts the target room, where `enter` is the drop
+# point and `go` the point she immediately walks to, so a transition feels
+# like stepping through instead of being teleported.
+#
+#   rect        hit box (x, y, w, h) or the name of an object in ROOMS[room]
+#   stand       where ego stands before the screen changes
+#   to          target room key
+#   enter_side  name of the exit in the *target* room she came through
+#   art         False: the backdrop already draws this opening (real doors)
+EXITS = {
+    "outside": {
+        "door": dict(rect="door", stand=(200, 126), to="hall_left",
+                     enter_side="left", enter=(40, 120), go=(90, 124), art=False),
+    },
+    "hall_left": {
+        "out": dict(rect="out_door", stand=(24, 122), to="outside",
+                    enter_side="right", enter=(196, 126), go=(140, 126), art=False),
+        "right": dict(rect=(303, 46, 16, 50), stand=(306, 130), to="hall_mid",
+                      enter_side="left", enter=(14, 124), go=(56, 124)),
+    },
+    "hall_mid": {
+        "left": dict(rect=(2, 46, 18, 46), stand=(12, 130), to="hall_left",
+                     enter_side="right", enter=(300, 132), go=(262, 130)),
+        "right": dict(rect=(300, 46, 18, 46), stand=(308, 130), to="hall_right",
+                      enter_side="left", enter=(14, 126), go=(56, 126)),
+    },
+    "hall_right": {
+        "left": dict(rect=(2, 46, 18, 48), stand=(12, 130), to="hall_mid",
+                     enter_side="right", enter=(306, 126), go=(230, 130)),
+    },
+}
+
+
+def exit_rect(room, side):
+    """Hit box of an exit, resolving a string rect to that room's object."""
+    rect = EXITS[room][side]["rect"]
+    if isinstance(rect, str):
+        return ROOMS[room]["objects"][rect]
+    return rect
+
+
 ROOM_ENUM = {
     "outside": "Outside",
     "hall_left": "HallLeft",
@@ -138,9 +180,62 @@ def write_scenes_header(path):
             out.append("#define %s_%s_W %d" % (prefix, obj.upper(), w))
             out.append("#define %s_%s_H %d" % (prefix, obj.upper(), h))
         out.append("")
+    out.append("// room travel (tools/layout.py EXITS)")
+    for room, exits in EXITS.items():
+        prefix = ROOM_ENUM[room].upper()
+        out.append("// %s" % ROOM_ENUM[room])
+        for side, exit in exits.items():
+            tag = "%s_%s" % (prefix, side.upper())
+            x, y, w, h = exit_rect(room, side)
+            if not isinstance(exit["rect"], str):
+                out.append("#define %s_X %d" % (tag, x))
+                out.append("#define %s_Y %d" % (tag, y))
+                out.append("#define %s_W %d" % (tag, w))
+                out.append("#define %s_H %d" % (tag, h))
+            out.append("#define %s_HSX %d" % (tag, exit["stand"][0] - x))
+            out.append("#define %s_HSY %d" % (tag, exit["stand"][1] - y))
+        out.append("")
+
+    out.append("// drop points and first steps after a transition")
+    for room, exits in EXITS.items():
+        for side, exit in exits.items():
+            target = ROOM_ENUM[exit["to"]].upper()
+            enter = exit["enter_side"].upper()
+            out.append("#define %s_ENTER_%s_X %d" % (target, enter, exit["enter"][0]))
+            out.append("#define %s_ENTER_%s_Y %d" % (target, enter, exit["enter"][1]))
+            out.append("#define %s_GO_%s_X %d" % (target, enter, exit["go"][0]))
+            out.append("#define %s_GO_%s_Y %d" % (target, enter, exit["go"][1]))
+    out.append("")
     for actor, (room, x, y) in ACTORS.items():
         out.append("#define %s_AT_X %d" % (actor.upper(), x))
         out.append("#define %s_AT_Y %d" % (actor.upper(), y))
+    out.append("")
+
+    # Interface and talk colours: the same names tools/palette.py uses while
+    # drawing, so a script can never invent a colour the art does not have.
+    import palette
+    out.append("// interface colours (tools/palette.py)")
+    for name in ("VERB_BACK", "VERB_COLOR", "VERB_HI", "VERB_DIM", "SNTC_COLOR",
+                 "TALK_COLOR", "TEXT_SHADOW", "TEXT_CYAN", "TEXT_GREEN",
+                 "CARD_COLOR", "CARD_DIM", "TEXT_GOLD", "TEXT_WARN", "WHITE",
+                 "CURSOR_GREY"):
+        define = name if name.endswith("COLOR") else "%s_COLOR" % name
+        out.append("#define %s %d" % (define, getattr(palette, name)))
+    out.append("")
+    out.append("// actor palette blocks and talk colours")
+    for name in palette.COSTUME_ORDER:
+        lo, hi = palette.COSTUME_BLOCKS[name]
+        out.append("#define %s_PAL_START %d" % (name.upper(), lo))
+        out.append("#define %s_PAL_END %d" % (name.upper(), hi))
+        role = "hair_hi" if name == "tanja" else "accent_hi"
+        out.append("#define %s_COLOR %d"
+                   % (name.upper(), lo + palette.ROLES.index(role)))
+    out.append("")
+
+    # The verb panel geometry lives in mkverbs.py; import it lazily so the
+    # header always carries the same numbers the panel art was drawn with.
+    import mkverbs
+    out.extend(mkverbs.layout_lines())
     out.append("")
     with open(path, "w") as f:
         f.write("\n".join(out))

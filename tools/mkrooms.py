@@ -134,6 +134,37 @@ def draw_outside(c):
     c.center_text("LORA INSIDE", 272, 82, 8, P.DEVICE_DARK, path=A.FONT_REG)
 
 
+def hall_openings(c, room, floor):
+    """Paint the passage towards the neighbouring screen at a room edge.
+
+    The hit boxes come from layout.EXITS, so what you can walk into is exactly
+    what you can see.  `art = False` marks the openings that a real door
+    already covers (the hall door), which this function must not overwrite.
+    """
+    for side, exit in layout.EXITS[room].items():
+        if not exit.get("art", True):
+            continue
+        x, y, w, h = layout.exit_rect(room, side)
+        # A dark passage with the carpet of the next room continuing into it.
+        c.rect(x, y, w, h, P.BLUE_VDARK)
+        c.rect(x + 2, y + 2, w - 4, h - 10, P.BLACK)
+        c.rect(x + 2, y + h - 8, w - 4, 8, P.CARPET_DARK)
+        c.hline(x + 2, y + h - 8, w - 4, P.OUTLINE)
+        c.frame(x, y, w, h, P.OUTLINE)
+        c.hline(x, y, w, P.WOOD_LIGHT)            # lintel
+        c.hline(x, y + 1, w, P.WOOD_DARK)
+        # Chevrons pointing in the direction you are about to travel.
+        cx, cy = x + w // 2, y + (h - 10) // 2
+        for step in (-5, 2):
+            if side.startswith("right"):
+                pts = [(cx - 4, cy - 5 + step), (cx + 4, cy + step),
+                       (cx - 4, cy + 5 + step)]
+            else:
+                pts = [(cx + 4, cy - 5 + step), (cx - 4, cy + step),
+                       (cx + 4, cy + 5 + step)]
+            c.poly(pts, P.TEXT_CYAN)
+
+
 # --- screen 1: hall left --------------------------------------------------
 
 def door_to_outside(c):
@@ -230,6 +261,7 @@ def draw_hall_left(c):
         colr = (P.SIGN_RED, P.BANNER, P.YELLOW)[(i // 20) % 3]
         c.poly([(i, 14), (i + 18, 14), (i + 9, 24)], colr)
     c.hline(0, 13, W, P.WOOD_DARK)
+    hall_openings(c, "hall_left", floor)
     c.rect(112, 30, 58, 18, P.DEVICE_WHITE)
     c.frame(112, 30, 58, 18, P.DEVICE_DARK)
     c.center_text("FREE WIFI", 141, 39, 9, P.DEVICE_DARK, max_w=52)
@@ -247,6 +279,7 @@ def draw_hall_mid(c):
     floor = layout.ROOMS["hall_mid"]["floor_top"]
     c.wall(0, floor, P.WALL_CREAM, P.WALL_MID, P.WALL_DARK)
     c.carpet(floor)
+    hall_openings(c, "hall_mid", floor)
     c.rect(0, 0, W, 18, P.BANNER)
     c.hline(0, 17, W, P.BANNER_LIGHT)
     c.center_text("TANMATSU DEV ROOM", 160, 9, 12, P.WHITE, shadow=P.BLUE_VDARK)
@@ -283,6 +316,7 @@ def draw_hall_right(c):
     floor = layout.ROOMS["hall_right"]["floor_top"]
     c.wall(0, floor, P.WALL_MID, P.WALL_DARK, P.TABLE_DARK)
     c.carpet(floor)
+    hall_openings(c, "hall_right", floor)
     cx, cy, cw, ch = layout.ROOMS["hall_right"]["objects"]["thecloud"]
     midx = cx + cw // 2
     # halo

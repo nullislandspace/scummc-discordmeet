@@ -80,6 +80,9 @@ class Canvas:
         self.d.ellipse([x, y, x + w - 1, y + h - 1], fill=col(idx),
                        outline=col(outline) if outline is not None else None)
 
+    def point(self, x, y, idx):
+        self.d.point([x, y], fill=col(idx))
+
     def hatch(self, x, y, w, h, idx, step=7):
         """Diagonal hatching clipped to the rectangle (glass reflections)."""
         for i in range(0, w + h, step):
@@ -165,6 +168,13 @@ class Canvas:
                          fill=col(idx))
 
     # --- output -----------------------------------------------------------
+    def save_sprite(self, path):
+        """Save with index 255 (magenta) transparent: prop and icon sprites."""
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        img = P.save_sprite(self.img, path)
+        print("%s: %dx%d sprite" % (path, self.w, self.h))
+        return img
+
     def save(self, path, full_palette=True):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         img = P.quantize(self.img)

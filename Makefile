@@ -27,6 +27,19 @@ override GAME_DIR := .
 
 include $(MAK_DIR)/example.mak
 
+### Costumes
+#
+# tools/mkcost.py writes costumes/<name>.scost; example.mak turns each of them
+# into a .cost resource plus a <name>_anim.sch header.  The scripts reference
+# both, so the objects must wait for the costumes.
+
+COST_NAMES = tanja renze cavac cvjs annejan
+COSTS = $(COST_NAMES:%=%.cost)
+
+costs: $(COSTS)
+all: costs
+$(OBJS): $(COSTS)
+
 ### Install and play
 
 INSTALL_DIR   ?= $(HOME)/games/discordmeet
@@ -70,4 +83,4 @@ install-test: $(INSTALL_FILES)
 	   md5sum < $$f | cut -d ' ' -f 1 ; \
 	done | diff -u $(INSTALL_REF) -
 
-.PHONY: install uninstall run detect check assets install-ref install-test
+.PHONY: install uninstall run detect check assets costs install-ref install-test

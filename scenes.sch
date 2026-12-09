@@ -38,9 +38,9 @@
 #define HALLLEFT_RENZE_Y 96
 #define HALLLEFT_RENZE_W 32
 #define HALLLEFT_RENZE_H 40
-#define HALLLEFT_APP_REPO_X 236
+#define HALLLEFT_APP_REPO_X 226
 #define HALLLEFT_APP_REPO_Y 14
-#define HALLLEFT_APP_REPO_W 78
+#define HALLLEFT_APP_REPO_W 74
 #define HALLLEFT_APP_REPO_H 90
 
 // HallMiddle
@@ -83,6 +83,69 @@
 #define ENDROOM_EGO_Y 0
 #define ENDROOM_BOXES 0
 
+// room travel (tools/layout.py EXITS)
+// Outside
+#define OUTSIDE_DOOR_HSX 24
+#define OUTSIDE_DOOR_HSY 90
+
+// HallLeft
+#define HALLLEFT_OUT_HSX 18
+#define HALLLEFT_OUT_HSY 88
+#define HALLLEFT_RIGHT_X 303
+#define HALLLEFT_RIGHT_Y 46
+#define HALLLEFT_RIGHT_W 16
+#define HALLLEFT_RIGHT_H 50
+#define HALLLEFT_RIGHT_HSX 3
+#define HALLLEFT_RIGHT_HSY 84
+
+// HallMiddle
+#define HALLMIDDLE_LEFT_X 2
+#define HALLMIDDLE_LEFT_Y 46
+#define HALLMIDDLE_LEFT_W 18
+#define HALLMIDDLE_LEFT_H 46
+#define HALLMIDDLE_LEFT_HSX 10
+#define HALLMIDDLE_LEFT_HSY 84
+#define HALLMIDDLE_RIGHT_X 300
+#define HALLMIDDLE_RIGHT_Y 46
+#define HALLMIDDLE_RIGHT_W 18
+#define HALLMIDDLE_RIGHT_H 46
+#define HALLMIDDLE_RIGHT_HSX 8
+#define HALLMIDDLE_RIGHT_HSY 84
+
+// HallRight
+#define HALLRIGHT_LEFT_X 2
+#define HALLRIGHT_LEFT_Y 46
+#define HALLRIGHT_LEFT_W 18
+#define HALLRIGHT_LEFT_H 48
+#define HALLRIGHT_LEFT_HSX 10
+#define HALLRIGHT_LEFT_HSY 84
+
+// drop points and first steps after a transition
+#define HALLLEFT_ENTER_LEFT_X 40
+#define HALLLEFT_ENTER_LEFT_Y 120
+#define HALLLEFT_GO_LEFT_X 90
+#define HALLLEFT_GO_LEFT_Y 124
+#define OUTSIDE_ENTER_RIGHT_X 196
+#define OUTSIDE_ENTER_RIGHT_Y 126
+#define OUTSIDE_GO_RIGHT_X 140
+#define OUTSIDE_GO_RIGHT_Y 126
+#define HALLMIDDLE_ENTER_LEFT_X 14
+#define HALLMIDDLE_ENTER_LEFT_Y 124
+#define HALLMIDDLE_GO_LEFT_X 56
+#define HALLMIDDLE_GO_LEFT_Y 124
+#define HALLLEFT_ENTER_RIGHT_X 300
+#define HALLLEFT_ENTER_RIGHT_Y 132
+#define HALLLEFT_GO_RIGHT_X 262
+#define HALLLEFT_GO_RIGHT_Y 130
+#define HALLRIGHT_ENTER_LEFT_X 14
+#define HALLRIGHT_ENTER_LEFT_Y 126
+#define HALLRIGHT_GO_LEFT_X 56
+#define HALLRIGHT_GO_LEFT_Y 126
+#define HALLMIDDLE_ENTER_RIGHT_X 306
+#define HALLMIDDLE_ENTER_RIGHT_Y 126
+#define HALLMIDDLE_GO_RIGHT_X 230
+#define HALLMIDDLE_GO_RIGHT_Y 130
+
 #define RENZE_AT_X 210
 #define RENZE_AT_Y 118
 #define CAVAC_AT_X 44
@@ -91,3 +154,59 @@
 #define CVJS_AT_Y 124
 #define ANNEJAN_AT_X 266
 #define ANNEJAN_AT_Y 120
+
+// interface colours (tools/palette.py)
+#define VERB_BACK_COLOR 81
+#define VERB_COLOR 82
+#define VERB_HI_COLOR 83
+#define VERB_DIM_COLOR 84
+#define SNTC_COLOR 85
+#define TALK_COLOR 86
+#define TEXT_SHADOW_COLOR 87
+#define TEXT_CYAN_COLOR 88
+#define TEXT_GREEN_COLOR 89
+#define CARD_COLOR 90
+#define CARD_DIM_COLOR 91
+#define TEXT_GOLD_COLOR 92
+#define TEXT_WARN_COLOR 93
+#define WHITE_COLOR 94
+#define CURSOR_GREY_COLOR 95
+
+// actor palette blocks and talk colours
+#define TANJA_PAL_START 96
+#define TANJA_PAL_END 127
+#define TANJA_COLOR 102
+#define RENZE_PAL_START 128
+#define RENZE_PAL_END 159
+#define RENZE_COLOR 146
+#define CAVAC_PAL_START 160
+#define CAVAC_PAL_END 191
+#define CAVAC_COLOR 178
+#define CVJS_PAL_START 192
+#define CVJS_PAL_END 223
+#define CVJS_COLOR 210
+#define ANNEJAN_PAL_START 224
+#define ANNEJAN_PAL_END 255
+#define ANNEJAN_COLOR 242
+
+
+// verb panel layout, panel relative (tools/mkverbs.py)
+#define VERB_PANEL_H 56
+#define SENTENCE_X 160
+#define SENTENCE_Y 147
+#define INVENTORY_COL 3
+#define INVENTORY_LINE 2
+#define INVENTORY_SLOTS 6
+#define INV_X0 196
+#define INV_Y0 162
+#define INV_DX 40
+#define INV_DY 18
+#define VERB_COL0_X 104
+#define VERB_COL1_X 150
+#define VERB_ROW0_Y 161
+#define VERB_ROW1_Y 174
+#define VERB_ROW2_Y 187
+#define INV_UP_X 185
+#define INV_UP_Y 161
+#define INV_DOWN_X 185
+#define INV_DOWN_Y 187

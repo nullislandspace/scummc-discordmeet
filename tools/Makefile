@@ -22,15 +22,37 @@ BMP_SPACE ?= 8
 ROOMS := outside hall_left hall_mid hall_right card_later card_end
 BOXED_ROOMS := outside hall_left hall_mid hall_right
 
-all: fonts sounds rooms boxes
+# chars first: the costume blocks of tools/palette.py must exist in every
+# backdrop and panel palette before those images are quantized.
+all: scenes chars costs fonts verbs items rooms boxes sounds
+
+scenes:
+	$(PYTHON) mkscenes.py --out scenes.sch
+
+chars:
+	$(PYTHON) mkchars.py --char all
+
+# costumes/*.scost are sources: they tell the ScummC `cost` tool which frames
+# and which palette block each actor uses (built by `make costs` upstream).
+costs:
+	$(PYTHON) mkcost.py
+
+verbs:
+	$(PYTHON) mkverbs.py
+
+items:
+	$(PYTHON) mkitems.py
 
 fonts:
 	./mkfonts.sh --char "$(CHAR)" --font-dir $(FONT_DIR) --out-dir $(ROOT)/fonts \
 	    --hdpi $(HDPI) --vdpi $(VDPI) --vspace $(VSPACE) \
 	    --bmp-width $(BMP_WIDTH) --bmp-space $(BMP_SPACE)
 
+# Every preset in mkvoc.py becomes sounds/<preset>.voc; example.mak turns each
+# one into a .soun resource, and the `voice` entries in common.scc reference the
+# same names.
 sounds:
-	$(PYTHON) mkvoc.py --preset coin --rate $(RATE) --out $(ROOT)/sounds/coin.voc
+	$(PYTHON) mkvoc.py --all --rate $(RATE) --out-dir $(ROOT)/sounds
 
 rooms:
 	$(PYTHON) mkrooms.py --room all --out-dir $(ROOT)/graphics/rooms
@@ -38,4 +60,4 @@ rooms:
 boxes:
 	$(PYTHON) mkbox.py --room all --out-dir $(ROOT)/graphics/rooms
 
-.PHONY: all fonts sounds rooms boxes
+.PHONY: all scenes chars costs fonts verbs items rooms boxes sounds

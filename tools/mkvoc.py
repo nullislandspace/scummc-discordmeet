@@ -59,9 +59,43 @@ def preset_beep(rate):
     )
 
 
+def preset_door(rate):
+    """A soft sliding-door thunk: a falling low tone plus a bit of noise."""
+    n = int(0.30 * rate)
+    body = []
+    for i in range(n):
+        t = i / rate
+        env = math.exp(-7.0 * t)
+        value = (math.sin(2.0 * math.pi * (190.0 - 90.0 * t) * t)
+                 + 0.4 * math.sin(2.0 * math.pi * 95.0 * t))
+        body.append(max(0, min(255, int(round(128.0 + 70.0 * env * value)))))
+    return concat(body, silence(0.05, rate))
+
+
+def preset_success(rate):
+    """A short rising arpeggio for "the gadget worked"."""
+    parts = []
+    for i, freq in enumerate((523.0, 659.0, 784.0, 1046.0)):
+        parts.append(sine(freq, 0.11, rate, amp=80.0, decay=6.0))
+    parts.append(silence(0.04, rate))
+    return concat(*parts)
+
+
+def preset_drink(rate):
+    """A bottle cap popping off."""
+    return concat(
+        sine(2400.0, 0.02, rate, amp=60.0, decay=90.0),
+        sine(420.0, 0.09, rate, amp=70.0, decay=30.0),
+        silence(0.03, rate),
+    )
+
+
 PRESETS = {
     "coin": preset_coin,
     "beep": preset_beep,
+    "door": preset_door,
+    "success": preset_success,
+    "drink": preset_drink,
 }
 
 
@@ -103,13 +137,16 @@ def main():
     ap.add_argument("--preset", choices=sorted(PRESETS))
     ap.add_argument("--out")
     ap.add_argument("--rate", type=int, default=DEFAULT_RATE)
-    ap.add_argument("--all", action="store_true", help="write every preset into sounds/")
+    ap.add_argument("--all", action="store_true", help="write every preset")
+    ap.add_argument("--out-dir", help="where --all writes the .voc files")
     ap.add_argument("--dump-wav", metavar="PATH", help="also write a WAV copy for auditioning")
     args = ap.parse_args()
 
     if args.all:
+        out_dir = args.out_dir or os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sounds")
         for preset in sorted(PRESETS):
-            build(preset, os.path.join("sounds", preset + ".voc"), args.rate)
+            build(preset, os.path.join(out_dir, preset + ".voc"), args.rate)
         return
 
     if not args.preset or not args.out:
