@@ -1,0 +1,24 @@
+# ScummC build output
+*.roobj
+*.char
+*.cost
+*.akos
+*.soun
+*.dep
+*_anim.sch
+scummc6.*
+tentacle.*
+tentacle.sou
+monster.sou
+
+# Scratch output of the asset generators in tools/
+tools/out/
+tools/__pycache__/
+__pycache__/
+*.pyc
+*.raw
+*.mid
+
+# Enlarged previews written by mkrooms.py --png / tools/preview.py
+*.preview.png
+graphics/**/*.png

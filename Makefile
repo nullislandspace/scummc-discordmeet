@@ -1,0 +1,73 @@
+# discordmeet - a ScummC game
+#
+# Built with ScummC's examples/example.mak. SCUMMC must point at the ScummC
+# source checkout (set in ~/.bashrc_cavac); the tools are taken from its
+# build.<hostname>/ directory.
+#
+#   make             build scummc6.000/.001/.sou (ScummC's own scvm VM)
+#   make tentacle    build the DOTT-masked link that stock ScummVM detects
+#   make install     masked link + README into ~/games/discordmeet
+#   make run         install, then start it in ScummVM
+#   make detect      install, then ask ScummVM to detect the game
+#   make assets      regenerate graphics/sounds with the scripts in tools/
+#   make check       build + install + detection smoke test
+#   make test        md5 regression on the unmasked scummc6 build
+#   make install-ref / install-test   md5 regression on the installed files
+
+GAME_NAME = discordmeet
+
+SRCS = common.scc \
+       outside.scc
+
+SCUMMC  ?= $(HOME)/src/scummc
+SRCDIR  := $(SCUMMC)
+MAK_DIR := $(SCUMMC)/examples
+# example.mak assumes the game lives in $(SCUMMC)/examples/$(GAME_NAME)
+override GAME_DIR := .
+
+include $(MAK_DIR)/example.mak
+
+### Install and play
+
+INSTALL_DIR   ?= $(HOME)/games/discordmeet
+SCUMVM        ?= scummvm
+INSTALL_FILES  = tentacle.000 tentacle.001 monster.sou README.md
+
+install: $(INSTALL_FILES)
+	@mkdir -p $(INSTALL_DIR)
+	install -m 0644 $^ $(INSTALL_DIR)/
+	@echo "Installed to $(INSTALL_DIR)"
+	@echo "Play:  $(SCUMVM) --path=$(INSTALL_DIR)"
+
+uninstall:
+	@test -n "$(INSTALL_DIR)" || ( echo "INSTALL_DIR is empty" ; false )
+	rm -rf $(INSTALL_DIR)
+
+run: install
+	$(SCUMVM) --path=$(INSTALL_DIR)
+
+detect: install
+	$(SCUMVM) --detect --path=$(INSTALL_DIR)
+
+check: detect
+	@echo "build + detection OK"
+
+assets:
+	$(MAKE) -C tools all
+
+### md5 regression for the installed set
+
+INSTALL_REF = $(GAME_NAME)-install.md5
+
+install-ref: $(INSTALL_FILES)
+	@for f in $^ ; do printf "%s: " $$f ; md5sum < $$f | cut -d ' ' -f 1 ; done > $(INSTALL_REF)
+	@echo "Reference hash updated: $(INSTALL_REF)"
+
+install-test: $(INSTALL_FILES)
+	@[ -f $(INSTALL_REF) ] || ( echo "No reference hash available" ; false )
+	@for f in $^ ; do \
+	   printf "%s: " $$f ; \
+	   md5sum < $$f | cut -d ' ' -f 1 ; \
+	done | diff -u $(INSTALL_REF) -
+
+.PHONY: install uninstall run detect check assets install-ref install-test

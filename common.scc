@@ -1,0 +1,48 @@
+// discordmeet: resource room and boot script
+
+#include <scummVars6.s>
+#include "common.sch"
+
+room ResRoom {
+
+    // The GUI (main menu, pause) uses charset 1, so pin it there.
+    chset guiCharset @ 1 = "vera-gui.char";
+    chset textCharset = "vera.char";
+
+    // Shared SFX bank.  `voice` resources are the ones sld writes into
+    // tentacle.sou (shipped as monster.sou); they are played from any room with
+    // the %V{name} string escape.  `sound` resources stay inside a room and are
+    // played with startSound()/startMusic() - Phase 11 uses those for music.
+    voice coinVoice = { "sounds/coin.voc" };
+
+    script quit() {
+        shutdown();
+    }
+
+    // The engine starts the script called "main" first.
+    // No room is loaded at that point.
+    script main(int bootParam) {
+        VAR_MAINMENU_KEY = 319;     // F5: ScummVM menu
+        VAR_TALKSTOP_KEY = 46;      // '.': skip text
+        VAR_RESTART_KEY = 322;      // F8: restart
+        VAR_PAUSE_KEY = ' ';
+        VAR_CUTSCENEEXIT_KEY = 27;  // Esc: skip cutscene
+
+        VAR_GAME_VERSION = 0;
+        VAR_TIMER_NEXT = 2;
+
+        VAR_PAUSE_MSG[0] = "Paused";
+        VAR_QUIT_MSG[0] = "Are you sure you want to quit? (Y/N)Y";
+        VAR_RESTART_MSG[0] = "Are you sure you want to restart? (Y/N)Y";
+
+        // Keep the resource room (charsets, etc.) in memory.
+        loadRoom(ResRoom);
+        lockRoom(ResRoom);
+
+        // Must match the room image height (320x144).
+        setScreen(0, 144);
+        initCharset(textCharset);
+
+        startRoom(Outside);
+    }
+}

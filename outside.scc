@@ -1,0 +1,24 @@
+// discordmeet: outside the conference hall
+//
+// Phase 1 placeholder: backdrop + a title line. The door, the vending
+// machine and the walkboxes are added in Phases 3 and 6.
+
+#include <scummVars6.s>
+#include "common.sch"
+
+room Outside {
+
+    image = "graphics/rooms/outside.bmp";
+
+    local script entry() {
+        // Temporary smoke test: if you hear the coin, the voice -> monster.sou
+        // pipeline works.  Removed in Phase 6 when the vending machine eats it.
+        printBegin();
+        printColor(TEXT_COLOR);
+        printCenter();
+        printAt(160, 20);
+        print("%V{ResRoom::coinVoice}discordmeet");
+        printAt(160, 34);
+        print("outside the conference hall");
+    }
+}
