@@ -1,0 +1,50 @@
+// discordmeet: the end card, reached through the App Repository
+//
+// HallLeft::publishGame() already said "I published my game" and hid the
+// panel; this room is the credits.
+
+#include <scummVars6.s>
+#include "common.sch"
+
+room EndRoom {
+
+    image = "graphics/rooms/card_end.bmp";
+
+    local script entry() {
+        cutscene(2) {
+            try {
+                printBegin();
+                printColor(CARD_COLOR);
+                printCenter();
+                printAt(160,30);
+                print("FighterChess");
+                delay(150);
+                printColor(TEXT_GOLD_COLOR);
+                printAt(160,50);
+                print("Chess with fighters, played over LoRa.");
+                delay(150);
+                printAt(160,64);
+                print("Open source, and mine.");
+                delay(250);
+                printColor(CARD_DIM_COLOR);
+                printAt(160,92);
+                print("Thanks to Renze, Cavac, CVJS and Annejan.");
+                delay(150);
+                printAt(160,106);
+                print("And to Tanja Greenhorn, who shipped it.");
+                delay(400);
+                printColor(TEXT_CYAN_COLOR);
+                printAt(160,128);
+                print("discordmeet");
+                delay(400);
+            } override {
+                if(VAR_OVERRIDE)
+                    delay(1);
+            }
+            printEnd();
+        }
+
+        delay(400);
+        restartGame();
+    }
+}

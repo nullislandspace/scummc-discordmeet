@@ -1,0 +1,42 @@
+// discordmeet: the "later that day" card
+//
+// Entered from HallRight once TheCloud has been given a good prompt.  No
+// walkboxes and no actors here: the ego is not dropped onto a card, so it is
+// simply not drawn.
+
+#include <scummVars6.s>
+#include "common.sch"
+
+room CutScene {
+
+    image = "graphics/rooms/card_later.bmp";
+
+    local script entry() {
+        cutscene(2) {
+            try {
+                printBegin();
+                printColor(CARD_COLOR);
+                printCenter();
+                printAt(160,88);
+                print("Later that day.");
+                delay(300);
+                printAt(160,104);
+                print("Much, much later...");
+                delay(500);
+            } override {
+                // Esc during a cutscene: VAR_CUTSCENEEXIT_KEY ends the try().
+                if(VAR_OVERRIDE)
+                    delay(1);
+            }
+            printEnd();
+        }
+
+        // Drop Tanja back where she stood under the cloud.
+        ResRoom::travelSetup(HALLRIGHT_THECLOUD_X + HALLRIGHT_THECLOUD_HSX,
+                             HALLRIGHT_THECLOUD_Y + HALLRIGHT_THECLOUD_HSY,
+                             HALLRIGHT_THECLOUD_X + HALLRIGHT_THECLOUD_HSX,
+                             HALLRIGHT_THECLOUD_Y + HALLRIGHT_THECLOUD_HSY);
+        screenEffect(0x0083);
+        startRoom(HallRight);
+    }
+}

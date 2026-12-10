@@ -16,7 +16,8 @@ room Dialog {
                 for(i = 0 ; i < numDialog ; i++) {
                     // undim() cannot work on an array member directly.
                     j = dialogList[i];
-                    undim(j);
+                    if(j)
+                        undim(j);
                 }
             }
             undim(dialogList);
@@ -180,7 +181,7 @@ room Dialog {
         dialogHiColor = hiColor ? hiColor : VERB_HI_COLOR;
         showDialog();
 
-        unless(cursorOn) showCursor();
+        unless(cursorOn) ResRoom::showCursor();
 
         if(isScriptRunning(ResRoom::mouseWatch))
             stopScript(ResRoom::mouseWatch);

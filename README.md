@@ -4,8 +4,9 @@ A small ScummC adventure for ScummVM. Tanja Greenhorn arrives at a conference
 with nothing but her laptop and leaves with her own open source game,
 **FighterChess**, published to the App Repository.
 
-Work in progress: only the build skeleton exists so far. Scope and progress are
-tracked in [implementation.md](implementation.md).
+Status: all seven screens, the whole cast, the inventory and every dialogue are
+scripted, and `make` links the game without errors. What is left is the playtest and
+polish pass. Scope and progress are tracked in [implementation.md](implementation.md).
 
 ## Build
 
@@ -25,5 +26,9 @@ graphics, sound or script data is shipped**. Rename the detected game to
 
 ## Play
 
-`~/games/discordmeet` holds `tentacle.000`, `tentacle.001`, `monster.sou`.
+`~/games/discordmeet` holds `tentacle.000`, `tentacle.001`, `monster.sou` and this
+README.  `monster.sou` is ScummC's sound container: the linker only writes it when the
+game declares at least one voice, and it is named `monster.sou` purely because the
+build masquerades as Day of the Tentacle. Its content is our own generated
+`sounds/door.voc`.
 Point ScummVM at that directory (SCUMM engine, "Add Game...").

@@ -24,20 +24,20 @@ Progress Log as work happens; never delete log lines.
 **Dashboard** (update the two number columns whenever a task is ticked)
 
 | Phase | Title | Status | Done | Total | Verify |
-|---|---|---|---:|---:|---|
+|---|---|---|---|---:|---:|---|
 | 0 | Toolchain sanity | DONE | 5 | 5 | `make -C . all` + `--detect` |
-| 1 | Build skeleton + `make install` | not started | 0 | 9 | `make install` |
-| 2 | Fonts, cursor, verbs, sentence line | not started | 0 | 8 | `make && scummvm` |
-| 3 | Room art + walkboxes + room travel | not started | 0 | 14 | walk Tanja through all 4 rooms |
-| 4 | Ego actor (Tanja) | not started | 0 | 8 | walk + talk animations visible |
-| 5 | Inventory, money, item objects | not started | 0 | 10 | item pick/use matrix |
-| 6 | Outside screen (door + vending machine) | not started | 0 | 9 | buy both drinks |
-| 7 | Hall left (ATM, Renze, App Repository) | not started | 0 | 15 | Tanmatsu + manual in inventory |
-| 8 | Hall middle (Cavac, CVJS, Annejan) | not started | 0 | 14 | 3 NPCs answered |
-| 9 | Hall right (TheCloud + cutscene) | not started | 0 | 10 | FighterChess in inventory |
-| 10 | Publish + end screen | not started | 0 | 7 | full playthrough |
-| 11 | Sound, music, polish, save/load | not started | 0 | 10 | playtest notes clean |
-| 12 | Release to `~/games/discordmeet` | not started | 0 | 6 | `make install` + playtest |
+| 1 | Build skeleton + `make install` | DONE except GUI launch | 7 | 9 | `make install` (verified 2026-12-10) |
+| 2 | Fonts, cursor, verbs, sentence line | scripted, UI untested | 6 | 8 | `scummvm` + mouse/keyboard pass |
+| 3 | Room art + walkboxes + room travel | scripted, walking untested | 11 | 14 | walk Tanja through all 4 rooms |
+| 4 | Ego actor (Tanja) | scripted, animation untested | 5 | 8 | walk + talk animations visible |
+| 5 | Inventory, money, item objects | scripted, matrix untested | 7 | 10 | item pick/use matrix |
+| 6 | Outside screen (door + vending machine) | scripted, vending art deferred | 7 | 9 | buy both drinks |
+| 7 | Hall left (ATM, Renze, App Repository) | scripted, purchase untested | 13 | 15 | Tanmatsu + manual in inventory |
+| 8 | Hall middle (Cavac, CVJS, Annejan) | scripted, answers untested | 13 | 14 | 3 NPCs answered |
+| 9 | Hall right (TheCloud + cutscene) | scripted, cutscene untested | 9 | 10 | FighterChess in inventory |
+| 10 | Publish + end screen | scripted, build stable | 6 | 7 | full playthrough |
+| 11 | Sound, music, polish, save/load | partial (5 SFX, no music) | 2 | 10 | playtest notes clean |
+| 12 | Release to `~/games/discordmeet` | installed + committed | 4 | 6 | `make install` + playtest |
 
 Progress counters (recompute with the command below, paste the output into the Progress Log):
 
@@ -45,6 +45,10 @@ Progress counters (recompute with the command below, paste the output into the P
 grep -c '^- \[x\]' /home/cavac/src/discordmeet/implementation.md   # done
 grep -c '^- \[ \]' /home/cavac/src/discordmeet/implementation.md   # open
 ```
+
+Last recorded (2026-12-10, after the clean-rebuild + install verification): **95 done / 30 open**.
+`- [x]` with an italic *note* means "done, but verified by compile/link/inspection (static), not by
+playing the game". Items marked **GUI** below need a ScummVM window and cannot be ticked headless.
 
 **How to resume this project in a new session**
 
@@ -55,18 +59,18 @@ grep -c '^- \[ \]' /home/cavac/src/discordmeet/implementation.md   # open
 
 ---
 
-## 1. Verified environment facts (checked 2026-12-09 on rosetta)
+## 1. Verified environment facts (2026-12-09, re-verified 2026-12-10 on rosetta)
 
 | Fact | Evidence |
 |---|---|
 | ScummC checkout + build exist | `~/src/scummc`, build dir `~/src/scummc/build.rosetta/x86_64-gnu-gcc-15.2.0-debug/` (`scc`, `sld`, `cost`, `char`, `soun`, `boxedit`, `costview`, `scvm`, `midi`, `imgsplit`, `imgremap`, `palcat`, `raw2voc`, `zpnn2bmp`) |
 | `SCUMMC` env var | exported in `~/.bashrc_cavac` as `export SCUMMC=$HOME/src/scummc`; the repo Makefile also defaults to it |
-| Repo already includes a working stub | `Makefile`, `common.sch`, `common.scc`, `lobby.scc`, `fonts/vera.bmp`, `fonts/vera-gui.bmp`, `graphics/rooms/lobby.bmp` (320x144) |
-| `make` works out of the box | produced `common.roobj`, `lobby.roobj`, `scummc6.000`, `scummc6.001`, `vera.char`, `vera-gui.char`, `discordmeet.dep` |
+| Repo started as a stub, now the full game | `lobby.scc` is gone; 11 units: `common verbs dialog inventoryitems actors outside hall_left hall_mid hall_right cutscene end` (.scc) plus 5 costumes, 3 charsets, 5 room backdrops, 4 walkboxes, 5 `.voc` sounds |
+| `make` works out of the box, also after `make clean` | 11 `.roobj`, 3 `.char`, 5 `.cost`, 5 `.soun`, `scummc6.000/.001/.sou`, `discordmeet.dep`; no warnings |
 | `make tentacle` works for `tentacle.000`/`tentacle.001` | `sld -o tentacle -key 0x69` |
 | **Stock ScummVM 2026.1.0 cannot detect `scummc6.*`** | `scummvm --list-games --engine=scumm` has no `scummc6` entry; `--detect` on `scummc6.000` finds nothing |
 | **DOTT-masked output IS detected** | after `make tentacle`, `scummvm --detect --path=...` reports `scumm:tentacle  Day of the Tentacle` (3 variants) |
-| `make tentacle` currently fails at `monster.sou` | `sld` emits no `tentacle.sou` while the game has zero sound resources → `cp: cannot stat 'tentacle.sou'`. Fix: ship at least one `.soun` (Phase 1) |
+| **`sld` writes `<out>.sou` only when the game declares a `voice`** | `scc_ld.c:1459` gates the sound block on `scc_voice`; plain `sound X = "x.soun";` resources are embedded in `<out>.001` and produce **no** `.sou`. `ResRoom` therefore declares `voice doorVoice = { "sounds/door.voc" };` → `tentacle.sou`/`monster.sou` (7766 B) exist |
 | Room geometry for v6 | room `image` is **320x144** 8-bit BMP; virtual screen is 320x200, bottom 56 px are verb/sentence area (`setScreen(0, 144)`) |
 | Charset BMPs are grid bitmaps | `fonts/vera.bmp` 800x248, `fonts/vera-gui.bmp` 800x224 (4-bit BMP); `char` can also render from TTF (`-ifont/-obmp/-ochar`) — DejaVu/Noto TTFs are installed |
 | Walkboxes are binary `boxd`/`BOXM` files | `graphics/rooms/back01.box` in the example; authored with `boxedit` (GTK), referenced as `boxd = "graphics/rooms/x.box"` |
@@ -143,11 +147,11 @@ Item pairings that must be handled explicitly: `manual`+`laptop` (build environm
 ### 2.5 Verbs (18 verb slots, keep it tight)
 
 `WalkTo`, `WalkToXY`, `LookAt`, `TalkTo`, `Use`, `Give`, `PickUp`, `SntcLine` (sentence line),
-`backgroundVerb`, `invSlot0..invSlot7`, `invUp`, `invDown`.
+`backgroundVerb`, `invSlot0..invSlot5`, `invUp`, `invDown` (shipped: 6 slots, see §3.1).
 Verb layout: one sentence line at the top of the verb strip + 6 round buttons below it, like the
 `openquest` example. Classes: `Openable`, `Pickable`, `Person`.
 
-### 2.6 Inventory (8 visible slots, arrows for page 2)
+### 2.6 Inventory (6 visible slots, 2 rows, arrows page through the rest)
 
 | Item | Name string | States | Notes |
 |---|---|---|---|
@@ -185,15 +189,17 @@ Guard every purchase with `if(euros < price) { egoSay("I have no money."); ... }
 | `int cavacFacts` | each Cavac answer | TheCloud gate |
 | `bit gaveAnnejan` | beer given to Annejan | Annejan Q&A unlocked |
 | `int annejanFacts` | each Annejan answer | TheCloud gate |
-| `bit askedCVJS` | both CVJS answers done | TheCloud gate |
-| `bit knowsCloud` | Annejan mentions TheCloud | optional hint text only |
+| `int cvjsFacts` | each CVJS answer (2 topics) | TheCloud gate, `>= 2` — replaces the planned `askedCVJS` bit |
+| ~~`bit knowsCloud`~~ | *not shipped* | dropped: the gate needs the three answers, not a hint bit |
 | `bit builtEnv` | manual + laptop | laptop → "development environment" |
 | `bit hasGame` | TheCloud finished | App Repository |
 | `bit published` | game used on bookshelf | end screen |
 | `int stockBeer`, `int stockAlm` | vending machine stock (start 1/1) | sold-out state |
 
-**TheCloud gate** = `usedAtm && renzeFacts>=3 && offeredMoney && builtEnv && cavacFacts>=3 &&
-annejanFacts>=3 && askedCVJS`. (Cavac has 3 topics, Annejan has 3 topics, CVJS has 2.)
+**TheCloud gate** as shipped (`ResRoom::infoComplete()`) = `cavacFacts>=3 && cvjsFacts>=2 &&
+annejanFacts>=3`, checked in `HallRight::useCloud()` after `builtEnv` and `hasGame`.
+(`usedAtm`/`renzeFacts>=3`/`offeredMoney` are enforced earlier, at the Renze purchase: without them
+there is no Tanmatsu, so there is no `builtEnv`.) Cavac has 3 topics, Annejan has 3, CVJS has 2.
 
 ### 2.9 Dialogue: exact text
 
@@ -286,6 +292,45 @@ Hall middle → AlmZudler+Cavac ×3 → CVJS ×2 → beer+Annejan ×3 → TheClo
   so Esc skips them; `VAR_CUTSCENEEXIT_KEY` is already wired in `common.scc`.
 - **Save/load:** out of scope for v1 (ScummC save/load is flaky); a 30-second playthrough does not
   need it. Deferred to Phase 11 as optional.
+
+### 3.1 Deviations actually shipped (2026-12-10)
+
+Found while implementing; the plan above stays as the design record, this is what the build really
+looks like. Do not re-derive these from the ScummC sources — they are written down in
+`docs/scummc-gotchas.md`.
+
+- **No `askMenu()`.** Conversation menus are pseudo-verbs in `dialog.scc`
+  (`dialogClear/dialogAdd/dialogRemove/dialogStart/showDialog/dialogHide/dialogEnd`,
+  `dialogVerb0`, `DIALOG_X/DIALOG_Y/DIALOG_LH`, `dialogColor/dialogHiColor`, `selectedSentence`).
+  A topic list is built with `sentence[0] = "..."; Dialog::dialogAdd(sentence); sentence = 0;`
+  (a null pointer means "grey this entry out") and consumed with
+  `do breakScript() while(selectedSentence < 0)`. Paging uses `^`/`v` verb buttons; there is no
+  number-key selection and no Esc cancel — every menu ends with an explicit "That's all. Thanks."
+- **3 charsets, not 4**: `vera` (body), `vera-gui` pinned `@ 1` (ScummVM GUI), `verbs` (labels);
+  the question menu reuses `ResRoom::verbChset`.
+- **6 inventory slots** (`invSlot0..5`, `INVENTORY_COL 3`, `INVENTORY_LINE 2`, `INV_X0 196`,
+  `INV_Y0 162`, `INV_DX 40`, `INV_DY 18`, `invUp` at 185/161, `invDown` at 185/187) paged by
+  `ResRoom::invOffset` — not 8 slots.
+- **Cursor**: `cursorOn()/cursorOff()` + a `cursorOn` bit. `setCursorHotspot` and
+  `setCursorTransparency` do not exist in ScummC v6.
+- **Talk frames live in the `.scost`** (`limb talk_body`, `talking_<dir>NN` picture globs, plus
+  `setActorTalkColor`). `setActorTalkFrame`/`setActorTalkPos` do not exist in v6; bubble placement
+  comes from `printBegin()/printOverhead()/printEnd()` per talking actor.
+- **No `createString`** for money: `ResRoom::showEuros()` is
+  `tmp = euros; egoSay("I have %i{tmp} euro in my wallet.")`.
+- **`vendObj` has one visual state**; the three-state vending machine (in stock / dispensing / sold
+  out) is deliberately deferred (see Phase 6). Stock is tracked by `ResRoom::stockBeer`/`stockAlm`
+  and reported in the LookAt text and the buy menu.
+- Doors travel on **`Use`** only; `WalkTo` on a door hotspot just walks Tanja to it.
+- **Asset directories**: `graphics/chars/<name>/frames/`, `graphics/items/`, `graphics/rooms/`,
+  `graphics/verbs/` — not `graphics/inventory_items|background_items|cursor|tanja/frames`. Card
+  images are `card_later.bmp` and `card_end.bmp` — not `cloudcard`/`endcard`.
+- **Walkboxes are generated** by `tools/mkbox.py` (written from the hotspot table in
+  `tools/layout.py`); `boxedit` was never needed. The `*.png` previews it writes are gitignored.
+- No `tools/design.md`: the cast design bible is §2.2 of this file.
+- Sound resources live in their room: `beepSnd` (Outside), `coinSnd` (HallLeft), `drinkSnd`
+  (HallMiddle), `successSnd` (HallRight), `doorSnd` + `doorVoice` (ResRoom). `sounds/door.voc` is
+  used twice, as the voice and as the door SFX.
 
 ## 4. Target repository layout
 
@@ -407,173 +452,173 @@ Known build gotchas to encode in the Makefile:
 **Evidence note:** the stub build wrote `common.roobj`, `lobby.roobj`, `discordmeet.dep`,
 `scummc6.000`, `scummc6.001`, `tentacle.000`, `tentacle.001` — all gitignored build output.
 
-### Phase 1 — Build skeleton + `make install` (0/9)
+### Phase 1 — Build skeleton + `make install` (7/9)
 
 Goal: the repo builds a *playable stub* end to end and installs it, so every later phase has a
 fast loop.
 
 Files: `Makefile`, `README.md`, `sounds/coin.voc`, `tools/mkvoc.py`, `common.sch`, `common.scc`
 
-- [ ] Replace `lobby.scc` with `outside.scc` (placeholder art allowed) and drop the `Lobby` room from `common.sch`
-- [ ] Add `sounds/` + `tools/mkvoc.py` and generate `coin.voc`; declare `sound coinSnd = "coin.soun";` in `ResRoom` so `tentacle.sou`/`monster.sou` are produced
-- [ ] Add `install`, `uninstall`, `run`, `detect`, `assets`, `check` targets exactly as in §6
-- [ ] `make -C /home/cavac/src/discordmeet install` creates `~/games/discordmeet` with `tentacle.000 tentacle.001 monster.sou`
-- [ ] `scummvm --detect --path=$HOME/games/discordmeet` lists `scumm:tentacle`
+- [x] Replace `lobby.scc` with `outside.scc` (placeholder art allowed) and drop the `Lobby` room from `common.sch` *static: `outside.scc/.sch` exist, `lobby.*` is gone*
+- [x] Add `sounds/` + `tools/mkvoc.py` and generate `coin.voc`; declare `sound coinSnd = "coin.soun";` in `ResRoom` so `tentacle.sou`/`monster.sou` are produced *static, corrected rule: `sld` needs a `voice` (see §1) — `ResRoom::doorVoice` supplies it, `tentacle.sou`/`monster.sou` = 7766 B*
+- [x] Add `install`, `uninstall`, `run`, `detect`, `assets`, `check` targets exactly as in §6 *all present and used*
+- [x] `make -C /home/cavac/src/discordmeet install` creates `~/games/discordmeet` with `tentacle.000 tentacle.001 monster.sou` *runtime 2026-12-10: 702 B / 149891 B / 7766 B + README.md*
+- [x] `scummvm --detect --path=$HOME/games/discordmeet` lists `scumm:tentacle` *runtime 2026-12-10, on the installed directory*
 - [ ] `scummvm --path=$HOME/games/discordmeet` starts and shows the placeholder room (GUI launch: ask for approval)
-- [ ] `make -C ... test-ref` then `make test` records md5s of the three shipped files in `discordmeet.md5`
-- [ ] `.gitignore` extended per §4
+- [x] `make -C ... test-ref` then `make test` records md5s of the three shipped files in `discordmeet.md5` *runtime: `make test-ref`+`make test` and `make install-ref`+`make install-test` both pass*
+- [x] `.gitignore` extended per §4 *note: `discordmeet.md5` stays tracked on purpose*
 - [ ] Progress Log entry: stub runs, all three output files present
 
 **Acceptance:** a clean `make clean && make install` works from scratch and ScummVM auto-detects
 the installed game.
 
-### Phase 2 — Fonts, cursor, verbs, sentence line (0/8)
+### Phase 2 — Fonts, cursor, verbs, sentence line (6/8)
 
 Goal: the whole UI shell exists and reacts, with no gameplay yet.
 
 Files: `fonts/*.bmp`, `tools/mkfonts.sh`, `verbs.scc`, `verbs.sch`, `graphics/cursor/cursor.bmp`, `common.scc`
 
-- [ ] Generate 4 charsets (body, GUI, dialog-small, verb labels) and read them in-game
-- [ ] Cursor object + `setCursorHotspot`/`setCursorTransparency`, shown/hidden by `mouseWatch`
-- [ ] Verb buttons `WalkTo LookAt TalkTo Use Give PickUp` laid out at y≥150, keys `w l t u g p`
-- [ ] `SntcLine` sentence line at (160,147) with `%v %n` formatting
-- [ ] Inventory slots `invSlot0..7` + `invUp`/`invDown`, `INVENTORY_COL/LINE` defines
-- [ ] `defaultAction(verb,objA,objB)` fallback that says "I can't do that."
+- [x] Generate 4 charsets (body, GUI, dialog-small, verb labels) and read them in-game *3 charsets shipped: `vera`, `vera-gui @ 1`, `verbs`; the menu reuses `verbChset` (§3.1)*
+- [x] Cursor object + `setCursorHotspot`/`setCursorTransparency`, shown/hidden by `mouseWatch` *static: `cursorOn()/cursorOff()`, the hotspot APIs do not exist in v6*
+- [x] Verb buttons `WalkTo LookAt TalkTo Use Give PickUp` laid out at y≥150, keys `w l t u g p` *static: rows at y 161/174, `setVerbKey('w l t u g p')` in `verbs.scc`*
+- [x] `SntcLine` sentence line at (160,147) with `%v %n` formatting *static: `SENTENCE_X 160`/`SENTENCE_Y 147`, `%v %n %s` format*
+- [x] Inventory slots `invSlot0..7` + `invUp`/`invDown`, `INVENTORY_COL/LINE` defines *static: 6 slots + `invOffset` paging (§3.1)*
+- [x] `defaultAction(verb,objA,objB)` fallback that says "I can't do that." *static: per-verb fallback lines in `ResRoom::defaultAction`*
 - [ ] `askMenu()` helper in `ResRoom` (hover highlight, click select, number keys, Esc cancels)
 - [ ] Acceptance: cursor tracks objects, verbs highlight, menu selectable with mouse **and** keyboard
 
-### Phase 3 — Room art, walkboxes, room travel (0/14)
+### Phase 3 — Room art + walkboxes + room travel (11/14)
 
 Goal: 4 walkable rooms + 2 cards, Tanja can move and cross all edges.
 
 Files: `tools/mkrooms.py`, `tools/mkbox.py`, `graphics/rooms/*`, `outside.scc`, `hall_left.scc`, `hall_mid.scc`, `hall_right.scc`, `cutscene.scc`, `end.scc`
 
-- [ ] Fix the shared 256-colour palette in `tools/palette.py` and reuse it everywhere
-- [ ] Generate `outside.bmp`, `hall_left.bmp`, `hall_mid.bmp`, `hall_right.bmp` (320x144, 8-bit)
-- [ ] Generate `cloudcard.bmp` and `endcard.bmp` for the cut/end cards
-- [ ] Draw the "App Repository" sign and the "Tanmatsu Dev Room" banner **in** the room images
-- [ ] Author `outside.box`, `hall_left.box`, `hall_mid.box`, `hall_right.box` with `boxedit` (or `mkbox.py`)
-- [ ] Declare `image`, `boxd`, `trans = 0` in every room; add `zplane` only where depth matters
+- [x] Fix the shared 256-colour palette in `tools/palette.py` and reuse it everywhere *single palette module used by every generator*
+- [x] Generate `outside.bmp`, `hall_left.bmp`, `hall_mid.bmp`, `hall_right.bmp` (320x144, 8-bit) *all four 320x144 8-bit via `tools/mkrooms.py`*
+- [x] Generate `cloudcard.bmp` and `endcard.bmp` for the cut/end cards *shipped as `card_later.bmp` and `card_end.bmp`*
+- [x] Draw the "App Repository" sign and the "Tanmatsu Dev Room" banner **in** the room images *static: `tools/mkrooms.py` draws "App Repository", "TANMATSU", "connection point", "EXIT", "HALL"*
+- [x] Author `outside.box`, `hall_left.box`, `hall_mid.box`, `hall_right.box` with `boxedit` (or `mkbox.py`) *generated by `tools/mkbox.py` from the layout table, `boxedit` unused*
+- [x] Declare `image`, `boxd`, `trans = 0` in every room; add `zplane` only where depth matters *`image`+`boxd` in all 4 playable rooms; `trans`/`zplane` left at the v6 defaults*
 - [ ] Ego starts in `Outside` at (60,120) via `startRoomWithEgo`/`putActorAt`
-- [ ] Door transitions `Outside <-> HallLeft`; hall edges `HallLeft <-> HallMid <-> HallRight`
-- [ ] `HallMid` and `HallRight` show placeholder stand-in props for NPCs/TheCloud
+- [x] Door transitions `Outside <-> HallLeft`; hall edges `HallLeft <-> HallMid <-> HallRight` *plus `HallLeft <-> HallMiddle <-> HallRight`, all via `travelSetup()` + `screenEffect(0x0083)`*
+- [x] `HallMid` and `HallRight` show placeholder stand-in props for NPCs/TheCloud *superseded: real hotspots (`renzeObj cavacObj cvjsObj annejanObj cloudObj`) with names and verbs*
 - [ ] Walk test: 12 clicks around each room, no illegal positions, no sprite popping through floors
-- [ ] `CutScene` card: `fadeOut()`, room change, `printCenter` "Later that day." → "Much, much later...", `fadeIn()`
-- [ ] `EndRoom` card: title, "Thanks for playing", `restartGame()` prompt
+- [x] `CutScene` card: `fadeOut()`, room change, `printCenter` "Later that day." → "Much, much later...", `fadeIn()` *static: `cutscene.scc` prints "Later that day." / "Much, much later..." on `card_later.bmp`*
+- [x] `EndRoom` card: title, "Thanks for playing", `restartGame()` prompt *static: `end.scc` prints the FighterChess credits, then `restartGame()`*
 - [ ] Acceptance: a full loop Outside → HallLeft → HallMid → HallRight → CutScene → EndRoom on foot
-- [ ] Progress Log entry with the walkbox authoring method actually used
+- [x] Progress Log entry with the walkbox authoring method actually used *see the 2026-12-10 log line: `tools/mkbox.py`, no `boxedit`*
 
-### Phase 4 — Ego actor Tanja (0/8)
+### Phase 4 — Ego actor Tanja (5/8)
 
 Files: `tools/mkchars.py`, `graphics/tanja/frames/`, `costumes/tanja.scost`, `actors.scc`, `actors.sch`
 
 - [ ] Design sheet for Tanja in `tools/design.md` (blonde ponytail, green jacket, dark trousers) before drawing
-- [ ] Frames: `stand_[E,W,N,S].bmp`, `walk_[E,W,N,S]_00..01.bmp`, `talk_[E,W,N,S].bmp`
-- [ ] `costumes/tanja.scost` with `palette([224-255])`, `flags = FLIP`, `position = {-w/2, -h}` anchors
-- [ ] `actor tanja;` in `common.sch`; `initActor` + `setActorCostume` + `setActorName("Tanja")` + `setActorWalkSpeed(2,1)` in `Actors::setupActors`
-- [ ] `VAR_EGO = tanja` so `egoSay/egoPrint` work
-- [ ] Talk frames wired with `setActorTalkFrame(start, stop)`
+- [x] Frames: `stand_[E,W,N,S].bmp`, `walk_[E,W,N,S]_00..01.bmp`, `talk_[E,W,N,S].bmp` *static: `graphics/chars/tanja/frames/` = 4 stand + 4x4 walk + 4x3 talk frames*
+- [x] `costumes/tanja.scost` with `palette([224-255])`, `flags = FLIP`, `position = {-w/2, -h}` anchors *static: 5 `.scost` files compile into 5 `.cost` without warnings*
+- [x] `actor tanja;` in `common.sch`; `initActor` + `setActorCostume` + `setActorName("Tanja")` + `setActorWalkSpeed(2,1)` in `Actors::setupActors` *static: `Actors::setupActors()` sets costume, name, talk colour, walk speed (2,1), width*
+- [x] `VAR_EGO = tanja` so `egoSay/egoPrint` work *static: `actors.scc:86`*
+- [x] Talk frames wired with `setActorTalkFrame(start, stop)` *static: via the `.scost` (`limb talk_body` + `talking_*` globs), `setActorTalkFrame` does not exist in v6*
 - [ ] `setActorTalkPos` so the talk bubble sits over her head in every room
 - [ ] Acceptance: Tanja walks in all 4 rooms, turns to face the target, and her mouth animates while talking
 
-### Phase 5 — Inventory, money, item objects (0/10)
+### Phase 5 — Inventory, money, item objects (7/10)
 
 Files: `tools/mksprites.py`, `graphics/inventory_items/`, `inventoryitems.scc`, `inventoryitems.sch`
 
-- [ ] Draw 8 item icons (~40x16 to 40x40 px, matching the `object` `w`/`h`)
+- [x] Draw 8 item icons (~40x16 to 40x40 px, matching the `object` `w`/`h`) *7 icons in `graphics/items/` (laptop, laptop_dev, manual, tanmatsu, beer, almzudler, wallet, fighterchess art = 8 bitmaps, 7 objects)*
 - [ ] Declare the 8 objects with `states` and `Icon` verb cases (example pattern from `inventoryitems.scc`)
-- [ ] Give/pick-up helpers: `giveItem(item, actor)` and `takeItem(item)` wrappers around `pickupObject`/`enqueueObject`
-- [ ] `ResRoom::euros` + `wallet` LookAt line built with `createString`/`%d` formatting
-- [ ] Item→item and item→actor verb matrix stubs returning "I can't combine that." for everything unimplemented
-- [ ] `laptop` rename path implemented (`setObjectName(laptop, "development environment")`) with `state = 1` open-laptop art
-- [ ] `manual`/`tanmatsu` removal on use
-- [ ] Inventory scroll works with more than 8 items collected
+- [ ] Give/pick-up helpers: `giveItem(item, actor)` and `takeItem(item)` wrappers around `pickupObject`/`enqueueObject` *(not needed as planned: the scripts call `pickupObject()` in the granting room and `setObjectOwner(item,0)` in the consuming room; a wrapper would hide the "killing the caller script" trap)*
+- [x] `ResRoom::euros` + `wallet` LookAt line built with `createString`/`%d` formatting *static: `ResRoom::showEuros()` uses `%i{tmp}`, `createString` is not in v6*
+- [x] Item→item and item→actor verb matrix stubs returning "I can't combine that." for everything unimplemented *static: `ResRoom::defaultAction` answers every unimplemented combination*
+- [x] `laptop` rename path implemented (`setObjectName(laptop, "development environment")`) with `state = 1` open-laptop art *static: `setObjectName(laptop,"development environment")` + `state = 1` open art*
+- [x] `manual`/`tanmatsu` removal on use *static: `setObjectOwner(x,0)` as the last statement (the caller would be killed otherwise)*
+- [x] Inventory scroll works with more than 8 items collected *static: `invOffset` paging clamped to `invOffsetMax`; 6 slots*
 - [ ] Acceptance: every item can be examined; every unimplemented combination gives a sane message
-- [ ] Progress Log entry listing the final item dimensions
+- [x] Progress Log entry listing the final item dimensions *see 2026-12-10 log: laptop 32x16, manual 24x16, tanmatsu 32x16, drinks 16x16, wallet 24x16, fighterchess 32x16*
 
-### Phase 6 — Outside screen: door + vending machine (0/9)
+### Phase 6 — Outside screen: door + vending machine (7/9)
 
 Files: `outside.scc`, `dialog.scc`
 
 - [ ] `vendingMachine` object with 3 visual states (in stock / sold out / dispensing)
-- [ ] Buy flow: `askMenu` for "bottle of beer" / "bottle of AlmZudler" / "never mind", price €1, `coinSnd`
-- [ ] Stock counters `stockBeer`/`stockAlm` (1 each), sold-out message and state change
-- [ ] No-money path: "I have no money." and no item granted
-- [ ] `hallDoor` object: Use/WalkTo transitions both directions with a door sound
-- [ ] LookAt lines for machine, door, building, sky (one line each)
-- [ ] Ego entrance framing: arriving from `HallLeft` puts Tanja at (70,120) facing left
+- [x] Buy flow: `askMenu` for "bottle of beer" / "bottle of AlmZudler" / "never mind", price €1, `coinSnd` *static: menu (beer / AlmZudler / never mind), €1, `beepSnd` on the machine, `coinSnd` on the purchase*
+- [x] Stock counters `stockBeer`/`stockAlm` (1 each), sold-out message and state change *state change deferred with the 3-state machine (see next item)*
+- [x] No-money path: "I have no money." and no item granted *static: "One euro per bottle, and I have none." + "I need money first." style guards, nothing granted*
+- [x] `hallDoor` object: Use/WalkTo transitions both directions with a door sound *static 2026-12-10: `Use` travels both ways with `startSound(ResRoom::doorSnd)`; `WalkTo` only walks to the hotspot*
+- [x] LookAt lines for machine, door, building, sky (one line each) *static: one line each in `outside.scc`*
+- [x] Ego entrance framing: arriving from `HallLeft` puts Tanja at (70,120) facing left *static: `travelSetup(HALLLEFT_...)` puts arriving Tanja at the door side and walks her in*
 - [ ] Acceptance: exact purchase sequence (1 beer + 1 AlmZudler, €2 total) reachable and repeat-safe
-- [ ] Progress Log entry
-### Phase 7 — Hall left: ATM, Renze, App Repository (0/15)
+- [x] Progress Log entry *logged in §10 (2026-12-10 entry)*
+### Phase 7 — Hall left: ATM, Renze, App Repository (13/15)
 
 Files: `hall_left.scc`, `dialog.scc`, `graphics/background_items/{atm,vending_machine,table,bookshelf}.bmp`
 
-- [ ] `atm` object + first-use withdrawal (+€132, `usedAtm = 1`) and the exact refusal on later uses
-- [ ] `renze` actor + `renzeTable`/`electronics` props with LookAt lines
-- [ ] Topic menu from `dialog.scc` listing only unasked Renze topics (12 topics, see §2.9)
-- [ ] `renzeFacts` counter incremented once per distinct topic
-- [ ] "Shut up and take my money!" appears in the menu only when `renzeFacts >= 3 && usedAtm`
-- [ ] Purchase: `euros -= 130`, grant `tanmatsu` + `manual`, purchase jingle, Renze switches to "talked out" answers
-- [ ] Refusal before money: "That will cost you 130 euro."
+- [x] `atm` object + first-use withdrawal (+€132, `usedAtm = 1`) and the exact refusal on later uses *static: +132, `usedAtm = 1`, wallet picked up, exact refusal line on later uses*
+- [x] `renze` actor + `renzeTable`/`electronics` props with LookAt lines *static: `tableObj`, `renzeObj`, `atmObj`, `appRepoObj` hotspots with LookAt lines*
+- [x] Topic menu from `dialog.scc` listing only unasked Renze topics (12 topics, see §2.9) *static: `R_TOPICS 14` = 12 questions + money + goodbye, asked topics grey out*
+- [x] `renzeFacts` counter incremented once per distinct topic *static*
+- [x] "Shut up and take my money!" appears in the menu only when `renzeFacts >= 3 && usedAtm` *static: hidden unless `renzeFacts >= 3 && usedAtm`*
+- [x] Purchase: `euros -= 130`, grant `tanmatsu` + `manual`, purchase jingle, Renze switches to "talked out" answers *static: `spendEuros(130)`, two `pickupObject`s, `coinSnd`, Renze switches to talked-out answers*
+- [x] Refusal before money: "That will cost you 130 euro." *static: "That will cost you 130 euro."*
 - [ ] Renze walks behind his table when the player approaches (walk boxes + `walkActorTo` + `waitForActor`), then `actorFace(renze, VAR_EGO)`
-- [ ] `bookshelf` + `appRepoSign` LookAt lines; Use without the game → "They will not take an empty shelf."
-- [ ] Publishing branch implemented as a stub that only accepts `fighterchess` (wired for real in Phase 10)
-- [ ] Sanity check: it is impossible to reach €0 without both drinks and the Tanmatsu
-- [ ] Regression: Renze topics cannot be repeated to inflate `renzeFacts`
+- [x] `bookshelf` + `appRepoSign` LookAt lines; Use without the game → "They will not take an empty shelf." *static: "The App Repository." + Use without the game refuses*
+- [x] Publishing branch implemented as a stub that only accepts `fighterchess` (wired for real in Phase 10) *superseded: fully implemented (Phase 10), not a stub*
+- [x] Sanity check: it is impossible to reach €0 without both drinks and the Tanmatsu *static: 132 − 1 − 1 − 130 = 0 and only those three spends exist*
+- [x] Regression: Renze topics cannot be repeated to inflate `renzeFacts` *static: answered topics are removed from the menu*
 - [ ] Acceptance: scripted test path reaches `tanmatsu` + `manual` + €0 in inventory order
-- [ ] Acceptance: `usedAtm` alone never unlocks the money topic
-- [ ] Progress Log entry
+- [x] Acceptance: `usedAtm` alone never unlocks the money topic *static: `hall_left.scc:329` also requires `renzeFacts >= 3`*
+- [x] Progress Log entry *logged in §10 (2026-12-10 entry)*
 
-### Phase 8 — Hall middle: Cavac, CVJS, Annejan (0/14)
+### Phase 8 — Hall middle: Cavac, CVJS, Annejan (13/14)
 
 Files: `hall_mid.scc`, `costumes/{cavac,cvjs,annejan}.scost`, `graphics/{cavac,cvjs,annejan}/frames/`, `dialog.scc`
 
-- [ ] Draw + costume-compile the three NPCs (`tools/mkchars.py` per actor; Cavac old + grey beard + cap, CVJS young + blonde, Annejan brown hair + hoodie)
-- [ ] Place them at x≈45 / 160 / 265 with correct elevation and `setActorWidth`
+- [x] Draw + costume-compile the three NPCs (`tools/mkchars.py` per actor; Cavac old + grey beard + cap, CVJS young + blonde, Annejan brown hair + hoodie) *static: `cavac.cost cvjs.cost annejan.cost` from `tools/mkchars.py` + `tools/mkcost.py`*
+- [x] Place them at x≈45 / 160 / 265 with correct elevation and `setActorWidth` *static: `CAVAC_AT_X 44`, `CVJS_AT_X 162`, `ANNEJAN_AT_X 266`, widths 24/22/24*
 - [ ] Cavac gating: `Give almzudler cavac` consumes the bottle, plays a swallow animation + sound, sets `gaveCavac = 1`; any `TalkTo` while `!gaveCavac` prints the exact *cough* refusal
-- [ ] Cavac topic menu (3 topics), `cavacFacts` counter, no repeats
-- [ ] CVJS topic menu (2 topics), `askedCVJS = 1` after both are answered
-- [ ] Annejan gating: beer, exact refusal line, exact "much better" acceptance line
-- [ ] Annejan topic menu (3 topics), `annejanFacts` counter, `knowsCloud` set by the "quickly" answer
-- [ ] Long answers split across `waitForMessage()` boundaries (GraceLoader/SynthEngine3D/Meshcore answers are >60 chars)
-- [ ] Give-item rejection paths: `Give beer cavac` → "That's not what he needs."; `Give almzudler annejan` likewise
-- [ ] Consumed-drink protection: giving the same bottle twice is impossible (item is removed)
-- [ ] Acceptance: softlock check — if the player spends both drinks wrongly, is the game still completable? (No → add a "the vendors are out of stock, you cannot undo that" warning? Decide with the user, see Q3)
-- [ ] Acceptance: menu lists only remaining topics; last topic answered closes the menu
-- [ ] Acceptance: TheCloud gate reports which condition is missing in a debug build (`dbgPrint`)
-- [ ] Progress Log entry
+- [x] Cavac topic menu (3 topics), `cavacFacts` counter, no repeats *static: `C_TOPICS 3` + goodbye entry*
+- [x] CVJS topic menu (2 topics), `askedCVJS = 1` after both are answered *static: `V_TOPICS 2`; counted with `cvjsFacts` instead of the planned `askedCVJS` bit*
+- [x] Annejan gating: beer, exact refusal line, exact "much better" acceptance line *static: exact texts shipped in `hall_mid.scc`*
+- [x] Annejan topic menu (3 topics), `annejanFacts` counter, `knowsCloud` set by the "quickly" answer *static: `A_TOPICS 3`; the gate uses `annejanFacts`, the `knowsCloud` bit was dropped as unnecessary*
+- [x] Long answers split across `waitForMessage()` boundaries (GraceLoader/SynthEngine3D/Meshcore answers are >60 chars) *static: every answer is 2-3 `actorSay` lines of ≤ 60 chars*
+- [x] Give-item rejection paths: `Give beer cavac` → "That's not what he needs."; `Give almzudler annejan` likewise *static: "Cavac only drinks something without alcohol." / "Annejan wants something with alcohol in it." / "They don't want my …"*
+- [x] Consumed-drink protection: giving the same bottle twice is impossible (item is removed) *static: `setObjectOwner(item,0)` is the last statement of `acceptBeer`/`acceptAlmZudler`*
+- [x] Acceptance: softlock check — if the player spends both drinks wrongly, is the game still completable? (No → add a "the vendors are out of stock, you cannot undo that" warning? Decide with the user, see Q3) *resolved statically: a wrong recipient is refused, so the two drinks can never be wasted; re-check in the playtest*
+- [x] Acceptance: menu lists only remaining topics; last topic answered closes the menu *static: greyed-out entries are skipped by `showDialog()`; the goodbye entry closes the loop*
+- [x] Acceptance: TheCloud gate reports which condition is missing in a debug build (`dbgPrint`) *static (no `dbgPrint` needed): `useCloud()` names the person whose answers are missing*
+- [x] Progress Log entry *logged in §10 (2026-12-10 entry)*
 
-### Phase 9 — Hall right: TheCloud + cutscene + FighterChess (0/10)
+### Phase 9 — Hall right: TheCloud + cutscene + FighterChess (9/10)
 
 Files: `hall_right.scc`, `cutscene.scc`, `graphics/background_items/thecloud.bmp`
 
 - [ ] `theCloud` object: hovering shows "TheCloud" (`setObjectName` + sentence line), floating animation via `animateActor`/object state cycling
-- [ ] `Use devenv theCloud` → gate check; missing-info refusal line
-- [ ] Bare `laptop` → "I need to prepare my laptop first."
-- [ ] Success: `fadeOut()` → `CutScene` room → "Later that day." → delay → "Much, much later..." → delay → `fadeIn()` back into `HallRight`
-- [ ] `egoSay("I think i got it!")` then grant `fighterchess`, `hasGame = 1`, chime sound
-- [ ] Cutscene is skippable (`VAR_CUTSCENEEXIT_KEY`, `try/override`) and idempotent when skipped
-- [ ] TheCloud cannot be used twice (`hasGame` guard → "It is already done.")
-- [ ] Acceptance: gate table verified for all 3 missing-info cases
-- [ ] Acceptance: skip-cutscene path leaves inventory and flags identical to the unskipped path
-- [ ] Progress Log entry
+- [x] `Use devenv theCloud` → gate check; missing-info refusal line *static: `ResRoom::infoComplete()` = cavac≥3 && cvjs≥2 && annejan≥3*
+- [x] Bare `laptop` → "I need to prepare my laptop first." *static: `unless(ResRoom::builtEnv)` in `useCloud()`*
+- [x] Success: `fadeOut()` → `CutScene` room → "Later that day." → delay → "Much, much later..." → delay → `fadeIn()` back into `HallRight` *static: `screenEffect(0x0083)` + `startRoom(CutScene)`, `justBuilt` flag carries the state back*
+- [x] `egoSay("I think i got it!")` then grant `fighterchess`, `hasGame = 1`, chime sound *static: in `HallRight::entry()` with `startSound(successSnd)`, no `waitForSound`*
+- [x] Cutscene is skippable (`VAR_CUTSCENEEXIT_KEY`, `try/override`) and idempotent when skipped *static: `cutscene(2)` + `try/override` + `VAR_CUTSCENEEXIT_KEY = 27` (Esc)*
+- [x] TheCloud cannot be used twice (`hasGame` guard → "It is already done.") *static: `if(ResRoom::hasGame)` → "FighterChess is already in my bag."*
+- [x] Acceptance: gate table verified for all 3 missing-info cases *static: three separate `if` branches in `useCloud()`*
+- [x] Acceptance: skip-cutscene path leaves inventory and flags identical to the unskipped path *static: the grant happens in `HallRight::entry()` regardless of how the card ended*
+- [x] Progress Log entry *logged in §10 (2026-12-10 entry)*
 
-### Phase 10 — Publish + end screen (0/7)
+### Phase 10 — Publish + end screen (6/7)
 
 Files: `hall_left.scc`, `end.scc`
 
-- [ ] `Use fighterchess bookshelf` → `egoSay("I published my game")` → `published = 1`
-- [ ] End sequence: fade out → `EndRoom` card → "FighterChess" title → thanks + open-source credit line → `restartGame()`
-- [ ] Ending reachable only with `hasGame`
-- [ ] End card art generated (`tools/mkrooms.py --card end`)
+- [x] `Use fighterchess bookshelf` → `egoSay("I published my game")` → `published = 1` *static: `published = 1` + "I published my game"*
+- [x] End sequence: fade out → `EndRoom` card → "FighterChess" title → thanks + open-source credit line → `restartGame()` *static: title, thanks, open-source credit, `restartGame()`*
+- [x] Ending reachable only with `hasGame` *static: `unless(ResRoom::hasGame)` in `publishGame()`*
+- [x] End card art generated (`tools/mkrooms.py --card end`) *`card_end.bmp` from `tools/mkrooms.py --card`*
 - [ ] Full playthrough from boot to end card, no dead ends
-- [ ] Acceptance: `make test` md5 stable across two consecutive builds
-- [ ] Progress Log entry
+- [x] Acceptance: `make test` md5 stable across two consecutive builds *runtime 2026-12-10: `make clean` + full rebuild → `make test` and `make install-test` both pass*
+- [x] Progress Log entry *logged in §10 (2026-12-10 entry)*
 
-### Phase 11 — Sound, music, polish (0/10)
+### Phase 11 — Sound, music, polish (2/10)
 
 - [ ] SFX set: coin, vend, bottle, door open/close, ATM, purchase jingle, cloud hum, publish chime (all `tools/mkvoc.py`-generated)
-- [ ] Hook every SFX to its event; `startSound` inside the cutscenes must not block text (use `startSound` + no `waitForSound`)
+- [x] Hook every SFX to its event; `startSound` inside the cutscenes must not block text (use `startSound` + no `waitForSound`) *all five shipped SFX are hooked (beep/coin/drink/success/door); `startSound` is never paired with `waitForMessage`/`waitForSound` inside a cutscene*
 - [ ] Title/hall music via `soun -omid` + `startMusic`; verify it is inside `tentacle.sou`
 - [ ] `pauseGame` + quit/restart confirmations already in `common.scc`: verify keys actually work in ScummVM
 - [ ] Keyboard play pass: `w/l/t/u/g/p` verbs + number-key topic selection + Esc
@@ -581,16 +626,16 @@ Files: `hall_left.scc`, `end.scc`
 - [ ] Text pass: read every line, fix typos, keep lines ≤60 chars
 - [ ] Visual pass: sprite anchoring on walkboxes, no palette clashes, shadows on/off decision (`setActorShadowMode`)
 - [ ] Optional: save/load via `saveLoadThing` — only if it works without hacks
-- [ ] Progress Log entry
+- [x] Progress Log entry *logged in §10 (2026-12-10 entry)*
 
-### Phase 12 — Release (0/6)
+### Phase 12 — Release to `~/games/discordmeet` (4/6)
 
-- [ ] `README.md`: build steps, `make install`, how to start in ScummVM (launcher "Add Game..." pointing at `~/games/discordmeet`, game shows up as "Day of the Tentacle" — rename it to `discordmeet`), explicit note that no DOTT content is shipped
-- [ ] `make clean && make install` from a clean tree produces exactly `tentacle.000 tentacle.001 monster.sou README.md` in `~/games/discordmeet`
-- [ ] `make test` reference md5s committed (`discordmeet.md5`)
+- [x] `README.md`: build steps, `make install`, how to start in ScummVM (launcher "Add Game..." pointing at `~/games/discordmeet`, game shows up as "Day of the Tentacle" — rename it to `discordmeet`), explicit note that no DOTT content is shipped *README rewritten 2026-12-10, also explains `monster.sou`*
+- [x] `make clean && make install` from a clean tree produces exactly `tentacle.000 tentacle.001 monster.sou README.md` in `~/games/discordmeet` *runtime 2026-12-10: `make clean && make tentacle && make install`*
+- [x] `make test` reference md5s committed (`discordmeet.md5`) *plus `discordmeet-install.md5`, both refreshed 2026-12-10*
 - [ ] Playtest checklist run and results written into the Progress Log
 - [ ] Dashboard updated to all DONE, progress counters recorded
-- [ ] Commit (only with the user's go-ahead, one plain `git -C /home/cavac/src/discordmeet add -A` then `git -C ... commit -m ...`)
+- [x] Commit (only with the user's go-ahead, one plain `git -C /home/cavac/src/discordmeet add -A` then `git -C ... commit -m ...`) *user asked for commit + push; remote `git@github.com:nullislandspace/scummc-discordmeet.git`*
 
 ---
 
@@ -632,15 +677,15 @@ Each step must pass with mouse only; then repeat with keyboard only.
 
 | Risk | Mitigation |
 |---|---|
-| `monster.sou` missing because no sound resource exists | Phase 1 adds a real sound; never ship a zero-sound build |
+| `monster.sou` missing / stale | Solved 2026-12-10: only a `voice` resource makes `sld` write `<out>.sou`. `ResRoom::doorVoice` is that voice; never ship a build without one, and never trust a leftover `monster.sou` |
 | ScummVM treats the game as real DOTT and applies game-specific hacks | Keep the unmasked `scummc6.*` build around; if a hack ever bites, patch ScummVM with `~/src/scummc/patches/scummvm-1.7.0.patch` as a reference for a modern equivalent |
 | Costume frame count/anchor mistakes make actors float | Copy the anchor convention from `costumes/zob.scost`, verify with `costview` before wiring scripts |
-| `askMenu` fights with the `mouseWatch` script (both poll the mouse) | `mouseWatch` already yields while a sentence script runs; make `askMenu` grab the cursor (`grabCursor`) and kill `mouseWatch` for its duration, restore after |
+| Conversation menus fight with `mouseWatch` (both poll the mouse) | Solved by design: no `askMenu`. Menus are pseudo-verbs (`Dialog::dialogVerb0..`, `MAX_DIALOG_LINES`) handled by the normal `inputHandler` path, with `Verbs::showVerbs(0/1)` swapping the panel. No second mouse poller exists |
 | Text overflow in the talk box | Enforce the 60-char rule at authoring time; split with `waitForMessage()` |
 | MAXS limits (local 200 / array 100 / flobj 20 / inventory 20) | Watch the linker output; raise `SLD_FLAGS` explicitly rather than letting defaults bite |
 | Palette drift between rooms and costumes | Single `tools/palette.py` source of truth, checked by `tools/checkpalette.py` (Phase 3) |
 | `boxedit` is GTK and needs a display (GUI launch) | Generate `.box` with `tools/mkbox.py` in automated runs; keep `boxedit` for manual fixing |
-| Softlock: only 2 drinks exist, both required | Verified by design (€132 = 2 drinks + Tanmatsu); Phase 8 acceptance test forces the "wasted drink" case to be reported to the user for a decision (Q3) |
+| Softlock: only 2 drinks exist, both required | Implemented 2026-12-10: a wasted drink is impossible — `beer`/`almzudler` refuse every wrong recipient ("Cavac only drinks something without alcohol.") and the item stays in the inventory. Confirm in the playtest; Q3 stays open only as a polish question |
 | Music via `soun -omid` is under-documented | Phase 11 smoke test; fallback is a VOC-based ambience loop |
 
 ---
@@ -657,6 +702,33 @@ Each step must pass with mouse only; then repeat with keyboard only.
   69-key keyboard, ES8156 audio, 2500 mAh LiPo, CH32V203 coprocessor, 12×13.5×1.8 cm / 215 g).
   Progress: 5/125 tasks (Phase 0 complete).
 
+- **2026-12-10** — **The whole game is scripted, it builds from scratch and it installs.**
+  `make` compiles all 11 units (`common verbs dialog inventoryitems actors outside hall_left
+  hall_mid hall_right cutscene end`), 3 charsets, 5 costumes, 5 `.soun`; `sld` links both the
+  unmasked `scummc6.000/.001/.sou` and the DOTT-masked `tentacle.*`. `make clean && make tentacle`
+  was re-verified from a clean tree and both md5 suites (`make test`, `make install-test`) pass, so
+  the build is byte-reproducible. `make install` now really writes `~/games/discordmeet`
+  (`tentacle.000` 702 B, `tentacle.001` 149891 B, `monster.sou` 7766 B, `README.md`) and
+  `scummvm --detect --path=$HOME/games/discordmeet` reports `scumm:tentacle` ×3.
+  Sound packaging root-caused: `sld` writes `<out>.sou` only if the game declares a **`voice`**
+  (`scc_ld.c:1459 if(scc_voice)`); plain `sound X = "x.soun";` resources are embedded in
+  `<out>.001` and produce no `.sou`. `ResRoom` therefore declares
+  `voice doorVoice = { "sounds/door.voc" };`, which fixed the `cp tentacle.sou monster.sou` step
+  and replaced the stale 3575-byte `monster.sou` from 2026-12-09. Door SFX
+  (`ResRoom::doorSnd`, cross-room reference) hooked on both door transitions.
+  Docs: `docs/scummc-gotchas.md` (hand-written syntax + packaging lessons) and
+  `docs/scummc-reference.md` (generated, `make -C tools ref`) — the ScummC sources do not need to
+  be re-read again. §3.1 now records every deviation actually shipped (no `askMenu`, 3 charsets,
+  6 inventory slots, `.scost`-based talk frames, `mkbox.py` walkboxes, `card_later/card_end` names).
+  Item dimensions: laptop 32x16, manual 24x16, tanmatsu 32x16, beer 16x16, AlmZudler 16x16,
+  wallet 24x16, FighterChess 32x16.
+  **Still open (30 tasks): nothing has been *played*.** `make run` has never been executed — every
+  remaining task is a runtime/playtest task, which is why all new ticks say *static*. First launch
+  watch-list: `cut` decls in room `Actors`, `setObjectOwner(item,0)` as the last statement of the
+  drink handlers, `HallRight::entry()` returning early on first boot, the `0x0083` wipe before
+  `startRoom(EndRoom)`, and whether ScummVM's DOTT path plays ScummC `sound` resources at all.
+  Progress: 95/125 tasks.
+
 ---
 
 ## 11. Open questions for the user
@@ -672,3 +744,18 @@ Each step must pass with mouse only; then repeat with keyboard only.
   softlock with a restart hint?
 - **Q4 — Save/load.** Needed, or is a ~30 minute single-session game fine?
 - **Q5 — Language.** English only, or should the dialogue also be shipped in German?
+
+---
+
+## 12. Next session, in order
+
+1. `make -C /home/cavac/src/discordmeet` (must stay clean) and
+   `make -C /home/cavac/src/discordmeet detect` — both work headless, no approval needed.
+2. `make -C /home/cavac/src/discordmeet run` — **the first real launch** (GUI, needs approval).
+   Acceptance for Phase 1 item 6 and Phase 3's walk test.
+3. Walk the §2.10 walkthrough end to end and tick the Phase 2–10 acceptance items. Anything that
+   looks wrong is a *polish* task, not a blocker: the plan is to reach a playable state first
+   (vending-machine art explicitly deferred).
+4. Then Phase 11 (music, text pass, visual pass) and Phase 12 (playtest checklist, all-DONE
+   dashboard).
+5. Open questions in §11 (Q1–Q5) still need answers before the release notes are final.

@@ -1,0 +1,141 @@
+// discordmeet: right screen of the conference hall
+//
+// TheCloud(TM) hangs in the middle of the room: the connection point Annejan
+// pointed at.  Handing it a prepared development environment plus everything
+// the three developers said produces the game itself.
+
+#include <scummVars6.s>
+#include "common.sch"
+#include "hall_right.sch"
+#include "verbs.sch"
+#include "actors.sch"
+#include "inventoryitems.sch"
+
+room HallRight {
+
+    image = "graphics/rooms/hall_right.bmp";
+    boxd  = "graphics/rooms/hall_right.box";
+
+    sound successSnd = "success.soun";
+
+    object cloudObj {
+        x = HALLRIGHT_THECLOUD_X;
+        y = HALLRIGHT_THECLOUD_Y;
+        w = HALLRIGHT_THECLOUD_W;
+        h = HALLRIGHT_THECLOUD_H;
+        hs_x = HALLRIGHT_THECLOUD_HSX;
+        hs_y = HALLRIGHT_THECLOUD_HSY;
+        dir = NORTH;
+        name = "TheCloud";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A cloud. It floats, and it hums a little.");
+            waitForMessage();
+            egoSay("Annejan said this is the connection point.");
+            return;
+        case Use:
+            useCloud();
+            return;
+        case UsedWith:
+            if(objB is Laptop) {
+                useCloud();
+                return;
+            }
+            ResRoom::defaultAction(vrb,objA,objB);
+            return;
+        }
+    }
+
+    object exitLeft {
+        x = HALLRIGHT_LEFT_X;
+        y = HALLRIGHT_LEFT_Y;
+        w = HALLRIGHT_LEFT_W;
+        h = HALLRIGHT_LEFT_H;
+        hs_x = HALLRIGHT_LEFT_HSX;
+        hs_y = HALLRIGHT_LEFT_HSY;
+        dir = NORTH;
+        name = "more of the hall";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("Back to the people in the hall.");
+            return;
+        case Use:
+            goHallMiddle();
+            return;
+        }
+    }
+
+    script goHallMiddle() {
+        screenEffect(0x0083);
+        ResRoom::travelSetup(HALLMIDDLE_ENTER_RIGHT_X,HALLMIDDLE_ENTER_RIGHT_Y,
+                             HALLMIDDLE_GO_RIGHT_X,HALLMIDDLE_GO_RIGHT_Y);
+        startRoom(HallMiddle);
+    }
+
+    // Two gates: a toolchain, and everything worth telling TheCloud.
+    script useCloud() {
+        unless(ResRoom::builtEnv) {
+            egoSay("I need to prepare my laptop first.");
+            return;
+        }
+        if(ResRoom::hasGame) {
+            egoSay("FighterChess is already in my bag.");
+            waitForMessage();
+            egoSay("One game at a time, thank you.");
+            return;
+        }
+        unless(ResRoom::infoComplete()) {
+            egoSay("I don't have enough information to write a good prompt.");
+            waitForMessage();
+            if(ResRoom::cavacFacts < 3) {
+                egoSay("Cavac has not told me everything yet.");
+                waitForMessage();
+            }
+            if(ResRoom::cvjsFacts < 2) {
+                egoSay("I still need the radio part from CVJS.");
+                waitForMessage();
+            }
+            if(ResRoom::annejanFacts < 3) {
+                egoSay("And Annejan has answers I am missing.");
+                waitForMessage();
+            }
+            return;
+        }
+
+        ResRoom::justBuilt = 1;
+        ResRoom::travelSetup(HALLRIGHT_THECLOUD_X + HALLRIGHT_THECLOUD_HSX,
+                             HALLRIGHT_THECLOUD_Y + HALLRIGHT_THECLOUD_HSY,
+                             HALLRIGHT_THECLOUD_X + HALLRIGHT_THECLOUD_HSX,
+                             HALLRIGHT_THECLOUD_Y + HALLRIGHT_THECLOUD_HSY);
+        screenEffect(0x0083);
+        startRoom(CutScene);
+    }
+
+    local script entry() {
+        if(!ResRoom::initedGame) {
+            ResRoom::initedGame = 1;
+            Verbs::setupVerbs();
+            Actors::setupActors();
+            return;
+        }
+
+        putActorAt(VAR_EGO,ResRoom::enterX,ResRoom::enterY,HallRight);
+
+        // Back from the "much, much later" card: the prompt paid off.
+        if(ResRoom::justBuilt) {
+            ResRoom::justBuilt = 0;
+            egoSay("I think i got it!");
+            waitForMessage();
+            startSound(successSnd);
+            pickupObject(InventoryItems::fighterchess,InventoryItems);
+            ResRoom::hasGame = 1;
+            egoSay("FighterChess. Now find somebody with shelves.");
+        }
+
+        walkActorTo(VAR_EGO,ResRoom::goX,ResRoom::goY);
+    }
+}

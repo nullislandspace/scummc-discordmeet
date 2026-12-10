@@ -1,0 +1,498 @@
+// discordmeet: left screen of the conference hall
+//
+// ATM on the left, Renze's table on the right, the App Repository shelf at the
+// far end.  The whole purchase chain lives here:
+//   ATM -> 132 euro,  Renze -> facts,  facts + money -> Tanmatsu + manual,
+//   and much later:  FighterChess -> App Repository -> ending.
+
+#include <scummVars6.s>
+#include "common.sch"
+#include "hall_left.sch"
+#include "verbs.sch"
+#include "actors.sch"
+#include "inventoryitems.sch"
+#include "dialog.sch"
+
+// Renze's question list.  The indexes are fixed: an entry the player
+// already got is added as an empty one so the switch() below never shifts.
+#define R_CPU    0
+#define R_STORE  1
+#define R_SCREEN 2
+#define R_PORTS  3
+#define R_RADIO  4
+#define R_LORA   5
+#define R_KEYS   6
+#define R_SOUND  7
+#define R_BOARD  8
+#define R_SIZE   9
+#define R_BATT   10
+#define R_OPEN   11
+#define R_MONEY  12
+#define R_BYE    13
+#define R_TOPICS 14
+
+room HallLeft {
+
+    image = "graphics/rooms/hall_left.bmp";
+    boxd  = "graphics/rooms/hall_left.box";
+
+    sound coinSnd = "coin.soun";
+
+    bit metRenze;
+
+
+    object outDoorObj {
+        x = HALLLEFT_OUT_DOOR_X;
+        y = HALLLEFT_OUT_DOOR_Y;
+        w = HALLLEFT_OUT_DOOR_W;
+        h = HALLLEFT_OUT_DOOR_H;
+        hs_x = HALLLEFT_OUT_HSX;
+        hs_y = HALLLEFT_OUT_HSY;
+        dir = NORTH;
+        name = "exit";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("Outside. There was a drink machine out there.");
+            return;
+        case Use:
+            goOutside();
+            return;
+        }
+    }
+
+    object atmObj {
+        x = HALLLEFT_ATM_X;
+        y = HALLLEFT_ATM_Y;
+        w = HALLLEFT_ATM_W;
+        h = HALLLEFT_ATM_H;
+        hs_x = HALLLEFT_ATM_HSX;
+        hs_y = HALLLEFT_ATM_HSY;
+        dir = NORTH;
+        name = "ATM";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A cash machine, still in its packaging.");
+            waitForMessage();
+            egoSay("Someone forgot to lock the door of this one.");
+            return;
+        case Use:
+            useAtm();
+            return;
+        }
+    }
+
+    object tableObj {
+        x = HALLLEFT_TABLE_X;
+        y = HALLLEFT_TABLE_Y;
+        w = HALLLEFT_TABLE_W;
+        h = HALLLEFT_TABLE_H;
+        hs_x = HALLLEFT_TABLE_HSX;
+        hs_y = HALLLEFT_TABLE_HSY;
+        dir = NORTH;
+        name = "table with electronics";
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("Boards, cables, badge holders, a soldering iron.");
+            waitForMessage();
+            egoSay("And one board with a keyboard built in. Renze's.");
+            return;
+        case Use:
+            egoSay("I would only knock the cables onto the floor.");
+            return;
+        }
+    }
+
+    // Renze answers through this object; the sprite in front of it answers
+    // through actorObject[renze], which points here.
+    object renzeObj {
+        name = "Renze";
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("Renze. He sells boards and opinions.");
+            return;
+        case TalkTo:
+            talkRenze();
+            return;
+        }
+    }
+
+    object appRepoObj {
+        x = HALLLEFT_APP_REPO_X;
+        y = HALLLEFT_APP_REPO_Y;
+        w = HALLLEFT_APP_REPO_W;
+        h = HALLLEFT_APP_REPO_H;
+        hs_x = HALLLEFT_APP_REPO_HSX;
+        hs_y = HALLLEFT_APP_REPO_HSY;
+        dir = NORTH;
+        name = "App Repository";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("The App Repository.");
+            waitForMessage();
+            egoSay("Shelves full of things other people wrote.");
+            return;
+        case Use:
+            publishGame();
+            return;
+        case UsedWith:
+            if(objB is Game) {
+                publishGame();
+                return;
+            }
+            ResRoom::defaultAction(vrb,objA,objB);
+            return;
+        }
+    }
+
+    object exitRight {
+        x = HALLLEFT_RIGHT_X;
+        y = HALLLEFT_RIGHT_Y;
+        w = HALLLEFT_RIGHT_W;
+        h = HALLLEFT_RIGHT_H;
+        hs_x = HALLLEFT_RIGHT_HSX;
+        hs_y = HALLLEFT_RIGHT_HSY;
+        dir = NORTH;
+        name = "more of the hall";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("The hall continues to the right.");
+            return;
+        case Use:
+            goHallMiddle();
+            return;
+        }
+    }
+
+    script goOutside() {
+        startSound(ResRoom::doorSnd);
+        delay(10);
+        screenEffect(0x0083);
+        ResRoom::travelSetup(OUTSIDE_ENTER_RIGHT_X,OUTSIDE_ENTER_RIGHT_Y,
+                             OUTSIDE_GO_RIGHT_X,OUTSIDE_GO_RIGHT_Y);
+        startRoom(Outside);
+    }
+
+    script goHallMiddle() {
+        screenEffect(0x0083);
+        ResRoom::travelSetup(HALLMIDDLE_ENTER_LEFT_X,HALLMIDDLE_ENTER_LEFT_Y,
+                             HALLMIDDLE_GO_LEFT_X,HALLMIDDLE_GO_LEFT_Y);
+        startRoom(HallMiddle);
+    }
+
+    script useAtm() {
+        if(ResRoom::usedAtm) {
+            egoSay("I don't want to withdraw any more money.");
+            return;
+        }
+        egoSay("I'll take all the money this machine gives me.");
+        waitForMessage();
+        startSound(coinSnd);
+        ResRoom::usedAtm = 1;
+        ResRoom::euros = 132;
+        pickupObject(InventoryItems::wallet,InventoryItems);
+        egoSay("132 euro. That is suspiciously generous.");
+        waitForMessage();
+        ResRoom::showEuros();
+    }
+
+    // The sale.  Only reachable once the player knows something about the
+    // board (three answers) and has cash, see talkRenze().
+    script buyTanmatsu() {
+        if(ResRoom::euros < 130) {
+            actorSay(renze,"That will cost you 130 euro.");
+            waitForMessage();
+            ResRoom::showEuros();
+            return 0;
+        }
+        startSound(coinSnd);
+        ResRoom::spendEuros(130);
+        ResRoom::offeredMoney = 1;
+        pickupObject(InventoryItems::tanmatsu,InventoryItems);
+        pickupObject(InventoryItems::manual,InventoryItems);
+
+        actorSay(renze,"A deal.");
+        waitForMessage();
+        actorSay(renze,"130 euro, and the manual is in the box.");
+        waitForMessage();
+        egoSay("A Tanmatsu, and its 'First steps' manual.");
+        waitForMessage();
+        egoSay("Now get that manual onto my laptop.");
+        return 1;
+    }
+
+    // Ask Renze about the hardware.  Everything he says is in the official
+    // hardware documentation at docs.tanmatsu.cloud.
+    script talkRenze() {
+        char* sentence;
+        char* nothing;
+        int done,i;
+
+        nothing = 0;
+
+        if(!metRenze) {
+            metRenze = 1;
+            actorSay(renze,"You want to know what is in this box?");
+            waitForMessage();
+            actorSay(renze,"Ask me. I know every part of it.");
+            waitForMessage();
+        }
+
+        menu: while(1) {
+            done = 0;
+
+            Dialog::dialogClear(1);
+
+            sentence[0] = "Processor?";
+            if(ResRoom::askedCpu)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Storage?";
+            if(ResRoom::askedStorage)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Screen?";
+            if(ResRoom::askedScreen)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Connectors?";
+            if(ResRoom::askedPorts)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Wifi and bluetooth?";
+            if(ResRoom::askedRadio)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "LoRa?";
+            if(ResRoom::askedLora)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Keyboard?";
+            if(ResRoom::askedKeys)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Sound?";
+            if(ResRoom::askedSound)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Other chips?";
+            if(ResRoom::askedBoard)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Size and weight?";
+            if(ResRoom::askedSize)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Battery?";
+            if(ResRoom::askedBattery)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "Open source?";
+            if(ResRoom::askedOpen)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            // The new talking point: at least three facts and the money.
+            sentence[0] = "Shut up and take my money!";
+            if(ResRoom::offeredMoney || ResRoom::renzeFacts < 3 || !ResRoom::usedAtm)
+                Dialog::dialogAdd(nothing);
+            else
+                Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "That's all. Thanks.";
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            Dialog::dialogStart(VERB_COLOR,VERB_HI_COLOR);
+            do breakScript() while(selectedSentence < 0);
+            Dialog::dialogHide();
+
+            i = selectedSentence;
+            if(i >= 0) {
+                try {
+                    switch(i) {
+                    case R_CPU:
+                        actorSay(renze,"The application processor is an ESP32-P4NRW32.");
+                        waitForMessage();
+                        actorSay(renze,"Dual core 32 bit RISC-V, up to 400 MHz,");
+                        waitForMessage();
+                        actorSay(renze,"with 32 MB of RAM.");
+                        waitForMessage();
+                        ResRoom::askedCpu = 1;
+                        break;
+                    case R_STORE:
+                        actorSay(renze,"16 MB quad SPI flash for firmware, apps and data.");
+                        waitForMessage();
+                        actorSay(renze,"Plus a micro SD slot, SDIO 2 and 3 cards.");
+                        waitForMessage();
+                        ResRoom::askedStorage = 1;
+                        break;
+                    case R_SCREEN:
+                        actorSay(renze,"3.97 inch, 480 by 800, 65536 colors.");
+                        waitForMessage();
+                        actorSay(renze,"ST7701S controller, two lane MIPI DSI.");
+                        waitForMessage();
+                        ResRoom::askedScreen = 1;
+                        break;
+                    case R_PORTS:
+                        actorSay(renze,"USB-C device port through a USB hub,");
+                        waitForMessage();
+                        actorSay(renze,"and USB-A host at 480 Mbit.");
+                        waitForMessage();
+                        actorSay(renze,"Qwiic I2C, CATT, camera, headphone jack.");
+                        waitForMessage();
+                        ResRoom::askedPorts = 1;
+                        break;
+                    case R_RADIO:
+                        actorSay(renze,"WiFi 6, BLE 5.3 and 802.15.4 mesh,");
+                        waitForMessage();
+                        actorSay(renze,"all on an ESP32-C6 module.");
+                        waitForMessage();
+                        ResRoom::askedRadio = 1;
+                        break;
+                    case R_LORA:
+                        actorSay(renze,"An E22-900M22S, 868 or 915 MHz band.");
+                        waitForMessage();
+                        actorSay(renze,"IPEX-1 antenna inside, SMA on the cased one.");
+                        waitForMessage();
+                        actorSay(renze,"It is a real LoRa radio. Build on it.");
+                        waitForMessage();
+                        ResRoom::askedLora = 1;
+                        break;
+                    case R_KEYS:
+                        actorSay(renze,"69 keys plus six colored function keys.");
+                        waitForMessage();
+                        actorSay(renze,"Metal domes, white backlight. Very nice typing.");
+                        waitForMessage();
+                        ResRoom::askedKeys = 1;
+                        break;
+                    case R_SOUND:
+                        actorSay(renze,"An ES8156 codec and an FM8002A amplifier");
+                        waitForMessage();
+                        actorSay(renze,"with a small 8 ohm speaker. Or headphones.");
+                        waitForMessage();
+                        ResRoom::askedSound = 1;
+                        break;
+                    case R_BOARD:
+                        actorSay(renze,"A CH32V203 coprocessor runs the keys,");
+                        waitForMessage();
+                        actorSay(renze,"the LEDs, the clock and the power management.");
+                        waitForMessage();
+                        actorSay(renze,"Six RGB LEDs and a BMI270 IMU as well.");
+                        waitForMessage();
+                        ResRoom::askedBoard = 1;
+                        break;
+                    case R_SIZE:
+                        actorSay(renze,"12 by 13.5 by 1.8 centimeters.");
+                        waitForMessage();
+                        actorSay(renze,"215 gram with case and battery.");
+                        waitForMessage();
+                        ResRoom::askedSize = 1;
+                        break;
+                    case R_BATT:
+                        actorSay(renze,"2500 mAh LiPo, one cell, 3.7 volts.");
+                        waitForMessage();
+                        actorSay(renze,"A full day of hacking, easily.");
+                        waitForMessage();
+                        ResRoom::askedBattery = 1;
+                        break;
+                    case R_OPEN:
+                        actorSay(renze,"Open hardware and open software.");
+                        waitForMessage();
+                        actorSay(renze,"Documentation is CC-BY 4.0. Read it all.");
+                        waitForMessage();
+                        ResRoom::askedOpen = 1;
+                        break;
+                    case R_MONEY:
+                        if(buyTanmatsu())
+                            done = 1;
+                        break;
+                    default:
+                        actorSay(renze,"Anytime.");
+                        waitForMessage();
+                        done = 1;
+                        break;
+                    }
+                } override {
+                    if(VAR_OVERRIDE)
+                        actorSay(renze,"");
+                }
+                if(i != R_MONEY && i != R_BYE && i < R_TOPICS)
+                    ResRoom::renzeFacts = ResRoom::renzeFacts + 1;
+            }
+
+            Dialog::dialogClear(1);
+            if(done)
+                break menu;
+        }
+
+        // Nudge the player towards the missing half of the purchase.
+        if(!ResRoom::offeredMoney && ResRoom::renzeFacts >= 3 && !ResRoom::usedAtm) {
+            egoSay("130 euro, and I have none in my pocket.");
+            waitForMessage();
+            egoSay("There was a cash machine next to the door.");
+            waitForMessage();
+        }
+
+        Dialog::dialogEnd();
+    }
+
+    script publishGame() {
+        if(!ResRoom::hasGame) {
+            egoSay("They will not take an empty shelf.");
+            waitForMessage();
+            egoSay("I have not written a game yet.");
+            return;
+        }
+        egoSay("I published my game");
+        waitForMessage();
+        ResRoom::published = 1;
+        Verbs::showVerbs(0);
+        screenEffect(0x0083);
+        startRoom(EndRoom);
+    }
+
+    local script entry() {
+        if(!ResRoom::initedGame) {
+            ResRoom::initedGame = 1;
+            Verbs::setupVerbs();
+            Actors::setupActors();
+        } else {
+            putActorAt(VAR_EGO,ResRoom::enterX,ResRoom::enterY,HallLeft);
+            walkActorTo(VAR_EGO,ResRoom::goX,ResRoom::goY);
+        }
+    }
+}

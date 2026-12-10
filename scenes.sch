@@ -120,6 +120,23 @@
 #define HALLRIGHT_LEFT_HSX 10
 #define HALLRIGHT_LEFT_HSY 84
 
+// scenery hotspot stand points (tools/layout.py HOTSPOTS)
+// Outside
+#define OUTSIDE_VEND_HSX 26
+#define OUTSIDE_VEND_HSY 82
+
+// HallLeft
+#define HALLLEFT_ATM_HSX 16
+#define HALLLEFT_ATM_HSY 80
+#define HALLLEFT_TABLE_HSX 28
+#define HALLLEFT_TABLE_HSY 50
+#define HALLLEFT_APP_REPO_HSX 26
+#define HALLLEFT_APP_REPO_HSY 110
+
+// HallRight
+#define HALLRIGHT_THECLOUD_HSX 40
+#define HALLRIGHT_THECLOUD_HSY 98
+
 // drop points and first steps after a transition
 #define HALLLEFT_ENTER_LEFT_X 40
 #define HALLLEFT_ENTER_LEFT_Y 120

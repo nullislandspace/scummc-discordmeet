@@ -17,7 +17,16 @@
 GAME_NAME = discordmeet
 
 SRCS = common.scc \
-       outside.scc
+       verbs.scc \
+       dialog.scc \
+       inventoryitems.scc \
+       actors.scc \
+       outside.scc \
+       hall_left.scc \
+       hall_mid.scc \
+       hall_right.scc \
+       cutscene.scc \
+       end.scc
 
 SCUMMC  ?= $(HOME)/src/scummc
 SRCDIR  := $(SCUMMC)

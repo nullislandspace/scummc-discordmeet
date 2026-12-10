@@ -1,24 +1,192 @@
 // discordmeet: outside the conference hall
 //
-// Phase 1 placeholder: backdrop + a title line. The door, the vending
-// machine and the walkboxes are added in Phases 3 and 6.
+// Starting screen.  Tanja arrives with nothing but her laptop, one euro short
+// of everything she needs.  The door leads into the left screen of the hall,
+// the vending machine is the only source of cash drinks.
 
 #include <scummVars6.s>
 #include "common.sch"
+#include "outside.sch"
+#include "verbs.sch"
+#include "actors.sch"
+#include "inventoryitems.sch"
+#include "dialog.sch"
 
 room Outside {
 
     image = "graphics/rooms/outside.bmp";
+    boxd  = "graphics/rooms/outside.box";
+
+    sound beepSnd = "beep.soun";
+
+
+    object doorObj {
+        x = OUTSIDE_DOOR_X;
+        y = OUTSIDE_DOOR_Y;
+        w = OUTSIDE_DOOR_W;
+        h = OUTSIDE_DOOR_H;
+        hs_x = OUTSIDE_DOOR_HSX;
+        hs_y = OUTSIDE_DOOR_HSY;
+        dir = NORTH;
+        name = "conference hall door";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("The entrance to the conference hall.");
+            waitForMessage();
+            egoSay("Loud talking, and a smell of coffee.");
+            return;
+        case Use:
+            goHallLeft();
+            return;
+        }
+    }
+
+    object vendObj {
+        x = OUTSIDE_VEND_X;
+        y = OUTSIDE_VEND_Y;
+        w = OUTSIDE_VEND_W;
+        h = OUTSIDE_VEND_H;
+        hs_x = OUTSIDE_VEND_HSX;
+        hs_y = OUTSIDE_VEND_HSY;
+        dir = NORTH;
+        name = "vending machine";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("One euro a bottle.");
+            waitForMessage();
+            if(ResRoom::stockAlm) {
+                if(ResRoom::stockBeer)
+                    egoSay("Two bottles left, one of each.");
+                else
+                    egoSay("One bottle left, an AlmZudler.");
+            } else if(ResRoom::stockBeer)
+                egoSay("One bottle left, a beer.");
+            else
+                egoSay("Empty. Someone was here before me.");
+            return;
+        case Use:
+            buyDrink();
+            return;
+        }
+    }
+
+    script goHallLeft() {
+        startSound(ResRoom::doorSnd);
+        delay(10);
+        screenEffect(0x0083);
+        ResRoom::travelSetup(HALLLEFT_ENTER_LEFT_X,HALLLEFT_ENTER_LEFT_Y,
+                             HALLLEFT_GO_LEFT_X,HALLLEFT_GO_LEFT_Y);
+        startRoom(HallLeft);
+    }
+
+    // One euro, one bottle.  The two drinks are the whole economy of the game:
+    // 132 from the ATM, 130 for the board, and the drinks keep two developers
+    // talking.
+    script sellDrink(int isAlm) {
+        ResRoom::spendEuros(1);
+        if(isAlm) {
+            ResRoom::stockAlm = 0;
+            pickupObject(InventoryItems::almzudler,InventoryItems);
+        } else {
+            ResRoom::stockBeer = 0;
+            pickupObject(InventoryItems::beer,InventoryItems);
+        }
+        startSound(beepSnd);
+        egoSay("One euro gone.");
+        waitForMessage();
+        ResRoom::showEuros();
+    }
+
+    script buyDrink() {
+        char* sentence;
+        char* nothing;
+        int choice;
+
+        if(!ResRoom::stockAlm && !ResRoom::stockBeer) {
+            egoSay("The machine is empty.");
+            waitForMessage();
+            return;
+        }
+        if(ResRoom::euros < 1) {
+            egoSay("One euro per bottle, and I have none.");
+            waitForMessage();
+            egoSay("There was a machine inside the hall.");
+            return;
+        }
+
+        // All three entries are always added so the switch() below can keep
+        // fixed indexes; an entry that is not available becomes empty.
+        nothing = 0;
+
+        Dialog::dialogClear(1);
+        sentence[0] = "An AlmZudler, please.";
+        if(ResRoom::stockAlm)
+            Dialog::dialogAdd(sentence);
+        else
+            Dialog::dialogAdd(nothing);
+        sentence = 0;
+
+        sentence[0] = "A beer, please.";
+        if(ResRoom::stockBeer)
+            Dialog::dialogAdd(sentence);
+        else
+            Dialog::dialogAdd(nothing);
+        sentence = 0;
+
+        sentence[0] = "Nothing, thanks.";
+        Dialog::dialogAdd(sentence);
+        sentence = 0;
+
+        Dialog::dialogStart(VERB_COLOR,VERB_HI_COLOR);
+        do breakScript() while(selectedSentence < 0);
+        Dialog::dialogHide();
+
+        choice = selectedSentence;
+        if(choice >= 0) {
+            if(choice == 0)
+                sellDrink(1);
+            else if(choice == 1)
+                sellDrink(0);
+            else {
+                egoSay("Not hungry. Not thirsty either.");
+                waitForMessage();
+            }
+        }
+
+        Dialog::dialogClear(1);
+        Dialog::dialogEnd();
+    }
 
     local script entry() {
-        // Temporary smoke test: if you hear the coin, the voice -> monster.sou
-        // pipeline works.  Removed in Phase 6 when the vending machine eats it.
-        printBegin();
-        printColor(TEXT_COLOR);
-        printCenter();
-        printAt(160, 20);
-        print("%V{ResRoom::coinVoice}discordmeet");
-        printAt(160, 34);
-        print("outside the conference hall");
+        if(!ResRoom::initedGame) {
+            // First boot: build the panel, the cast and the starting inventory.
+            ResRoom::initedGame = 1;
+            Verbs::setupVerbs();
+            Actors::setupActors();
+
+            cutscene(2) {
+                try {
+                    printBegin();
+                    printColor(TEXT_CYAN_COLOR);
+                    printCenter();
+                    printAt(160,16);
+                    print("discordmeet");
+                    printAt(160,32);
+                    print("Outside the conference hall");
+                    delay(250);
+                } override {
+                // VAR_CUTSCENEEXIT_KEY (Esc) breaks out of the try().
+                delay(1);
+            }
+                printEnd();
+            }
+        } else {
+            putActorAt(VAR_EGO,ResRoom::enterX,ResRoom::enterY,Outside);
+            walkActorTo(VAR_EGO,ResRoom::goX,ResRoom::goY);
+        }
     }
 }

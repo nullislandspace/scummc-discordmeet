@@ -18,6 +18,14 @@ room ResRoom {
     // because ResRoom is locked, so any room can switch to it.
     chset verbChset = "verbs.char";
 
+    // One voice sample is declared on purpose: sld only writes the <out>.sou
+    // container when the game has at least one voice, and the DOTT masked build
+    // needs that file (it is installed as monster.sou).  The sample is our own
+    // generated door thunk, see tools/mkvoc.py.
+    voice doorVoice = { "sounds/door.voc" };
+    // The same sample as a plain SFX, so both door edges can use it.
+    sound doorSnd = "door.soun";
+
     // ------------------------------------------------------------------
     // Interface
     // ------------------------------------------------------------------
@@ -233,7 +241,8 @@ room ResRoom {
 
     // The engine calls this for a finished sentence.
     script sentenceHandler(int vrb, int objA, int objB) {
-        int owner,tmp,act;
+        int owner,act;
+        act = 0;
 
         // Clicking the sentence line runs whatever it currently shows.
         if(vrb == SntcLine) {
@@ -468,12 +477,8 @@ room ResRoom {
         VAR_MAIN_MENU_TITLE[0] = "discordmeet";
         VAR_SAVE_MENU_TITLE[0] = "Save game";
         VAR_LOAD_MENU_TITLE[0] = "Load game";
-        var_save_btn[0] = "Save";
-        var_load_btn[0] = "Load";
-        var_play_btn[0] = "Continue";
-        var_cancel_btn[0] = "Cancel";
-        var_quit_btn[0] = "Quit";
-        var_ok_btn[0] = "Ok";
+        // v6 only has one settable button label; the rest is ScummVM's own.
+        VAR_SAVE_BTN[0] = "Save it";
 
         VAR_VERB_SCRIPT = inputHandler;
         VAR_SENTENCE_SCRIPT = sentenceHandler;

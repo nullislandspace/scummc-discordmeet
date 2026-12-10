@@ -1,0 +1,499 @@
+// discordmeet: middle screen of the conference hall
+//
+// The three developers.  Cavac needs an AlmZudler before he can speak, Annejan
+// needs a beer, CVJS talks for free.  Every one of their answers is one of the
+// three pieces of information TheCloud™ needs to build the game, see
+// ResRoom::infoComplete().
+
+#include <scummVars6.s>
+#include "common.sch"
+#include "hall_mid.sch"
+#include "verbs.sch"
+#include "actors.sch"
+#include "dialog.sch"
+
+// Fixed question indexes.  An already answered topic is added as an empty
+// entry so the switch() below never shifts.
+#define C_GRACE  0
+#define C_SYNTH  1
+#define C_SCM    2
+#define C_BYE    3
+#define C_TOPICS 3
+
+#define V_LORA   0
+#define V_MESH   1
+#define V_BYE    2
+#define V_TOPICS 2
+
+#define A_QUICK  0
+#define A_NEED   1
+#define A_GOOD   2
+#define A_BYE    3
+#define A_TOPICS 3
+
+room HallMiddle {
+
+    image = "graphics/rooms/hall_mid.bmp";
+    boxd  = "graphics/rooms/hall_mid.box";
+
+    sound drinkSnd = "drink.soun";
+
+    bit metCavac, metCvjs, metAnnejan;
+
+    // The three developers answer through these hotspots; their sprites answer
+    // through actorObject[actor], which points here.
+    object cavacObj {
+        name = "Cavac";
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("An old man with a laptop older than I am.");
+            return;
+        case TalkTo:
+            talkCavac();
+            return;
+        }
+    }
+
+    object cvjsObj {
+        name = "CVJS";
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A young guy with blonde hair and an antenna.");
+            return;
+        case TalkTo:
+            talkCvjs();
+            return;
+        }
+    }
+
+    object annejanObj {
+        name = "Annejan";
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A veteran developer. Brown hair, tired eyes.");
+            return;
+        case TalkTo:
+            talkAnnejan();
+            return;
+        }
+    }
+
+    object exitLeft {
+        x = HALLMIDDLE_LEFT_X;
+        y = HALLMIDDLE_LEFT_Y;
+        w = HALLMIDDLE_LEFT_W;
+        h = HALLMIDDLE_LEFT_H;
+        hs_x = HALLMIDDLE_LEFT_HSX;
+        hs_y = HALLMIDDLE_LEFT_HSY;
+        dir = NORTH;
+        name = "more of the hall";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("The hall continues to the left.");
+            return;
+        case Use:
+            goHallLeft();
+            return;
+        }
+    }
+
+    object exitRight {
+        x = HALLMIDDLE_RIGHT_X;
+        y = HALLMIDDLE_RIGHT_Y;
+        w = HALLMIDDLE_RIGHT_W;
+        h = HALLMIDDLE_RIGHT_H;
+        hs_x = HALLMIDDLE_RIGHT_HSX;
+        hs_y = HALLMIDDLE_RIGHT_HSY;
+        dir = NORTH;
+        name = "more of the hall";
+        class = { Openable };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("The hall continues to the right.");
+            return;
+        case Use:
+            goHallRight();
+            return;
+        }
+    }
+
+    script goHallLeft() {
+        screenEffect(0x0083);
+        ResRoom::travelSetup(HALLLEFT_ENTER_RIGHT_X,HALLLEFT_ENTER_RIGHT_Y,
+                             HALLLEFT_GO_RIGHT_X,HALLLEFT_GO_RIGHT_Y);
+        startRoom(HallLeft);
+    }
+
+    script goHallRight() {
+        screenEffect(0x0083);
+        ResRoom::travelSetup(HALLRIGHT_ENTER_LEFT_X,HALLRIGHT_ENTER_LEFT_Y,
+                             HALLRIGHT_GO_LEFT_X,HALLRIGHT_GO_LEFT_Y);
+        startRoom(HallRight);
+    }
+
+    // ------------------------------------------------------------------
+    // The drinks.  Called from the drink objects in InventoryItems: the room
+    // removes the bottle, because setObjectOwner() would kill the caller.
+    // ------------------------------------------------------------------
+
+    script acceptAlmZudler(int item) {
+        ResRoom::gaveCavac = 1;
+        startSound(drinkSnd);
+        egoSay("Here, Cavac. Something without alcohol.");
+        waitForMessage();
+        actorSay(cavac,"Ah. That's the stuff. Ask me anything.");
+        waitForMessage();
+        setObjectOwner(item,0);
+    }
+
+    script acceptBeer(int item) {
+        ResRoom::gaveAnnejan = 1;
+        startSound(drinkSnd);
+        egoSay("Here, Annejan. A beer for your throat.");
+        waitForMessage();
+        actorSay(annejan,"Ah, much better. What do you want to know?");
+        waitForMessage();
+        setObjectOwner(item,0);
+    }
+
+    // ------------------------------------------------------------------
+    // Cavac: loaders, engines, source code management
+    // ------------------------------------------------------------------
+
+    script talkCavac() {
+        char* sentence;
+        char* nothing;
+        int done,i;
+
+        nothing = 0;
+
+        // No drink, no answers.
+        unless(ResRoom::gaveCavac) {
+            actorSay(cavac,"*cough* I've been answering questions all day long.");
+            waitForMessage();
+            actorSay(cavac,"*cough* My throat is dry and i can hardy talk");
+            waitForMessage();
+            actorSay(cavac,"*cough* *cough*");
+            waitForMessage();
+            egoSay("There was a drink machine outside the hall.");
+            return;
+        }
+
+        menu: while(1) {
+            done = 0;
+
+            Dialog::dialogClear(1);
+
+            sentence[0] = "What is GraceLoader?";
+            if(ResRoom::askedGrace)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "What is SynthEngine3D?";
+            if(ResRoom::askedSynth)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "What is source code management?";
+            if(ResRoom::askedScm)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "That's all. Thanks.";
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            Dialog::dialogStart(VERB_COLOR,VERB_HI_COLOR);
+            do breakScript() while(selectedSentence < 0);
+            Dialog::dialogHide();
+
+            i = selectedSentence;
+            if(i >= 0) {
+                try {
+                    switch(i) {
+                    case C_GRACE:
+                        actorSay(cavac,"It's a pretty nifty loader for your game");
+                        waitForMessage();
+                        actorSay(cavac,"that provides all the basic runtime environment.");
+                        waitForMessage();
+                        actorSay(cavac,"It also comes with an emulator you can run on");
+                        waitForMessage();
+                        actorSay(cavac,"your Linux laptop.");
+                        waitForMessage();
+                        ResRoom::askedGrace = 1;
+                        break;
+                    case C_SYNTH:
+                        actorSay(cavac,"A basic 3D game engine that provides graphic");
+                        waitForMessage();
+                        actorSay(cavac,"rendering, music and SFX playback, in-game menus,");
+                        waitForMessage();
+                        actorSay(cavac,"remappable keys and support for external USB");
+                        waitForMessage();
+                        actorSay(cavac,"keyboards and mice.");
+                        waitForMessage();
+                        ResRoom::askedSynth = 1;
+                        break;
+                    case C_SCM:
+                        actorSay(cavac,"Oh, that's an easy way to track your changes");
+                        waitForMessage();
+                        actorSay(cavac,"so you don't loose progress. You can use git.");
+                        waitForMessage();
+                        actorSay(cavac,"Make sure you also push all changes to github.");
+                        waitForMessage();
+                        actorSay(cavac,"That way, if your computer breaks,");
+                        waitForMessage();
+                        actorSay(cavac,"you still got a copy of everything.");
+                        waitForMessage();
+                        ResRoom::askedScm = 1;
+                        break;
+                    default:
+                        actorSay(cavac,"Go on, then.");
+                        waitForMessage();
+                        done = 1;
+                        break;
+                    }
+                } override {
+                    if(VAR_OVERRIDE)
+                        actorSay(cavac,"");
+                }
+                if(i < C_TOPICS)
+                    ResRoom::cavacFacts = ResRoom::cavacFacts + 1;
+            }
+
+            Dialog::dialogClear(1);
+            if(done)
+                break menu;
+        }
+
+        if(ResRoom::cavacFacts >= C_TOPICS && !ResRoom::gaveAnnejan) {
+            egoSay("Three answers from Cavac.");
+            waitForMessage();
+            egoSay("Two more people to talk to in this room.");
+            waitForMessage();
+        }
+
+        Dialog::dialogEnd();
+    }
+
+    // ------------------------------------------------------------------
+    // CVJS: radio
+    // ------------------------------------------------------------------
+
+    script talkCvjs() {
+        char* sentence;
+        char* nothing;
+        int done,i;
+
+        nothing = 0;
+
+        if(!metCvjs) {
+            metCvjs = 1;
+            actorSay(cvjs,"You're the one building the chess thing?");
+            waitForMessage();
+            actorSay(cvjs,"I can help with the radio part.");
+            waitForMessage();
+        }
+
+        menu: while(1) {
+            done = 0;
+
+            Dialog::dialogClear(1);
+
+            sentence[0] = "What is LoRa?";
+            if(ResRoom::askedCvjsLora)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "What is Meshcore?";
+            if(ResRoom::askedMesh)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "That's all. Thanks.";
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            Dialog::dialogStart(VERB_COLOR,VERB_HI_COLOR);
+            do breakScript() while(selectedSentence < 0);
+            Dialog::dialogHide();
+
+            i = selectedSentence;
+            if(i >= 0) {
+                try {
+                    switch(i) {
+                    case V_LORA:
+                        actorSay(cvjs,"It's Long Range radio communication without internet.");
+                        waitForMessage();
+                        actorSay(cvjs,"Make sure you configure it in a way that you comply");
+                        waitForMessage();
+                        actorSay(cvjs,"to your local laws!");
+                        waitForMessage();
+                        ResRoom::askedCvjsLora = 1;
+                        break;
+                    case V_MESH:
+                        actorSay(cvjs,"It's a protocol to network many devices over LoRa.");
+                        waitForMessage();
+                        actorSay(cvjs,"It allows you to chat with people without using");
+                        waitForMessage();
+                        actorSay(cvjs,"the internet.");
+                        waitForMessage();
+                        actorSay(cvjs,"You could probably also send game messages on a");
+                        waitForMessage();
+                        actorSay(cvjs,"dedicated channel, just make sure not bother other");
+                        waitForMessage();
+                        actorSay(cvjs,"people, and keep the traffic low.");
+                        waitForMessage();
+                        ResRoom::askedMesh = 1;
+                        break;
+                    default:
+                        actorSay(cvjs,"Cool. Ask me again if you get stuck.");
+                        waitForMessage();
+                        done = 1;
+                        break;
+                    }
+                } override {
+                    if(VAR_OVERRIDE)
+                        actorSay(cvjs,"");
+                }
+                if(i < V_TOPICS)
+                    ResRoom::cvjsFacts = ResRoom::cvjsFacts + 1;
+            }
+
+            Dialog::dialogClear(1);
+            if(done)
+                break menu;
+        }
+
+        Dialog::dialogEnd();
+    }
+
+    // ------------------------------------------------------------------
+    // Annejan: how to work, and how to work well
+    // ------------------------------------------------------------------
+
+    script talkAnnejan() {
+        char* sentence;
+        char* nothing;
+        int done,i;
+
+        nothing = 0;
+
+        unless(ResRoom::gaveAnnejan) {
+            actorSay(annejan,"Sorry. I've been talking since eight in the morning.");
+            waitForMessage();
+            actorSay(annejan,"My throat is killing me.");
+            waitForMessage();
+            egoSay("Something with alcohol, then. The machine outside sells beer.");
+            return;
+        }
+
+        menu: while(1) {
+            done = 0;
+
+            Dialog::dialogClear(1);
+
+            sentence[0] = "How do I develop a game quickly?";
+            if(ResRoom::askedQuick)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "What do I need to develop a game?";
+            if(ResRoom::askedNeed)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "How do I make a good game?";
+            if(ResRoom::askedGood)
+                sentence = 0;
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            sentence[0] = "That's all. Thanks.";
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
+            Dialog::dialogStart(VERB_COLOR,VERB_HI_COLOR);
+            do breakScript() while(selectedSentence < 0);
+            Dialog::dialogHide();
+
+            i = selectedSentence;
+            if(i >= 0) {
+                try {
+                    switch(i) {
+                    case A_QUICK:
+                        actorSay(annejan,"Just use TheCloud.");
+                        waitForMessage();
+                        actorSay(annejan,"There is connection point in the next room");
+                        waitForMessage();
+                        ResRoom::askedQuick = 1;
+                        break;
+                    case A_NEED:
+                        actorSay(annejan,"You need a development environment and you need to");
+                        waitForMessage();
+                        actorSay(annejan,"know your basics. Make sure to also talk to the");
+                        waitForMessage();
+                        actorSay(annejan,"other people in the room.");
+                        waitForMessage();
+                        ResRoom::askedNeed = 1;
+                        break;
+                    case A_GOOD:
+                        actorSay(annejan,"Playtest a lot. If you don't like playing your own");
+                        waitForMessage();
+                        actorSay(annejan,"game, nobody else will.");
+                        waitForMessage();
+                        actorSay(annejan,"Rethink your approach, try different things,");
+                        waitForMessage();
+                        actorSay(annejan,"then playtest again. Do this until you like it.");
+                        waitForMessage();
+                        actorSay(annejan,"Then upload to the app repository and ask for");
+                        waitForMessage();
+                        actorSay(annejan,"feedback.");
+                        waitForMessage();
+                        ResRoom::askedGood = 1;
+                        break;
+                    default:
+                        actorSay(annejan,"Good luck with it.");
+                        waitForMessage();
+                        done = 1;
+                        break;
+                    }
+                } override {
+                    if(VAR_OVERRIDE)
+                        actorSay(annejan,"");
+                }
+                if(i < A_TOPICS)
+                    ResRoom::annejanFacts = ResRoom::annejanFacts + 1;
+            }
+
+            Dialog::dialogClear(1);
+            if(done)
+                break menu;
+        }
+
+        Dialog::dialogEnd();
+    }
+
+    local script entry() {
+        if(!ResRoom::initedGame) {
+            ResRoom::initedGame = 1;
+            Verbs::setupVerbs();
+            Actors::setupActors();
+        } else {
+            putActorAt(VAR_EGO,ResRoom::enterX,ResRoom::enterY,HallMiddle);
+            walkActorTo(VAR_EGO,ResRoom::goX,ResRoom::goY);
+        }
+    }
+}

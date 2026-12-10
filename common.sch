@@ -39,8 +39,15 @@ class RenzeKind, CavacKind, CvjsKind, AnnejanKind;
 
 bit verbsOn, cursorOn;
 
+// Sentence state and the alternative verb the mouse highlights.  These are
+// file scope declarations, i.e. ScummC globals: the engine glue in ResRoom and
+// the verb panel in Verbs both need them.
 int sntcVerb, sntcObjA, sntcObjADesc, sntcObjB, sntcObjBDesc;
 char *sntcPrepo;
+int selVerb;
+int altVerb;
+// Set while a verb is waiting for the ego to pick the item up first.
+int tryPick;
 
 // actor id -> the object that answers its verbs (set in Actors::setupActors).
 int *actorObject;
@@ -66,6 +73,10 @@ room ResRoom {
     // Bold panel charset, also used for the dialog menus.
     chset verbChset;
 
+    // Declared here, defined in common.scc: ResRoom is locked for the whole
+    // game, so its sounds stay loaded in every room.
+    sound doorSnd;
+
     // --- game state ----------------------------------------------------
     //
     // ResRoom is loadRoom()ed *and* lockRoom()ed at startup, so its variables
@@ -83,6 +94,9 @@ room ResRoom {
     // One bit per Renze topic so an answered topic disappears from his menu.
     bit askedCpu, askedStorage, askedScreen, askedPorts, askedRadio, askedLora;
     bit askedKeys, askedSound, askedBoard, askedSize, askedBattery, askedOpen;
+    // One bit per answer from the three developers in the middle screen.
+    bit askedGrace, askedSynth, askedScm, askedCvjsLora, askedMesh;
+    bit askedQuick, askedNeed, askedGood;
 
     // --- shared scripts ------------------------------------------------
     script inputHandler(int area, int cmd, int btn);

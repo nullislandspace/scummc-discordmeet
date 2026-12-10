@@ -17,9 +17,13 @@ verb dialogUp, dialogDown;
 #define MAX_DIALOG_LINES    4
 #define MAX_DIALOG_SENTENCE 20
 
-#define DIALOG_X   86   // the baked logo occupies x 4 .. 80 of the panel
+// A #define body is the whole rest of the line, comments included, so nothing
+// may follow the value.
+#define DIALOG_X   86
+// The baked logo occupies x 4 .. 80 of the panel.
 #define DIALOG_Y   145
-#define DIALOG_DX  72   // paging arrows
+#define DIALOG_DX  72
+// Paging arrows.
 #define DIALOG_LH  11
 
 room Dialog {

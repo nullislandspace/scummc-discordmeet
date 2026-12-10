@@ -105,6 +105,16 @@ ACTOR_OBJECT = {
     "annejan": "annejan",
 }
 
+# Stand points for the clickable scenery hotspots (x, y).  They must lie on a
+# walkbox, otherwise walkActorToObj() refuses and the ego never reaches the
+# object.  `hs_x`/`hs_y` in ScummC are offsets from the object's x/y, so the
+# header emits the difference.
+HOTSPOTS = {
+    "outside": {"vend": (122, 116)},
+    "hall_left": {"atm": (70, 110), "table": (140, 116), "app_repo": (252, 124)},
+    "hall_right": {"thecloud": (140, 112)},
+}
+
 # Room travel.  Every exit is a hotspot the scripts put on the room edge;
 # walking Tanja into it starts the target room, where `enter` is the drop
 # point and `go` the point she immediately walks to, so a transition feels
@@ -194,6 +204,15 @@ def write_scenes_header(path):
                 out.append("#define %s_H %d" % (tag, h))
             out.append("#define %s_HSX %d" % (tag, exit["stand"][0] - x))
             out.append("#define %s_HSY %d" % (tag, exit["stand"][1] - y))
+        out.append("")
+
+    out.append("// scenery hotspot stand points (tools/layout.py HOTSPOTS)")
+    for room, spots in HOTSPOTS.items():
+        out.append("// %s" % ROOM_ENUM[room])
+        for obj, (sx, sy) in spots.items():
+            x, y, w, h = ROOMS[room]["objects"][obj]
+            out.append("#define %s_%s_HSX %d" % (ROOM_ENUM[room].upper(), obj.upper(), sx - x))
+            out.append("#define %s_%s_HSY %d" % (ROOM_ENUM[room].upper(), obj.upper(), sy - y))
         out.append("")
 
     out.append("// drop points and first steps after a transition")
