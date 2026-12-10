@@ -1,0 +1,214 @@
+// discordmeet: inventory items
+//
+// Items are identified by class, never by their id: an inventory id only means
+// something in the room that is looking at it.
+
+#include <scummVars6.s>
+#include "common.sch"
+#include "inventoryitems.sch"
+#include "hall_mid.sch"
+
+room InventoryItems {
+
+    object laptop {
+        w = 32;
+        h = 16;
+        name = "laptop";
+        class = { Laptop };
+        states = {
+            { 0, 0, "graphics/items/laptop.bmp" },
+            { 0, 0, "graphics/items/laptop_dev.bmp" }
+        };
+        state = 0;
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            if(ResRoom::builtEnv)
+                egoSay("My development environment. All set to write a game.");
+            else
+                egoSay("My laptop. Bare, with nothing but an editor on it.");
+            return;
+        case Preposition:
+            sntcPrepo[0] = "with";
+            return;
+        case UsedWith:
+            if(objB is Manual) {
+                buildEnvironment();
+                return;
+            }
+            ResRoom::defaultAction(vrb,objA,objB);
+            return;
+        }
+    }
+
+    object manual {
+        w = 24;
+        h = 16;
+        name = "First steps manual";
+        class = { Manual };
+        states = {
+            { 0, 0, "graphics/items/manual.bmp" }
+        };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("The Tanmatsu 'First steps' manual.");
+            return;
+        case Preposition:
+            sntcPrepo[0] = "with";
+            return;
+        case UsedWith:
+            if(objB is Laptop) {
+                buildEnvironment();
+                return;
+            }
+            ResRoom::defaultAction(vrb,objA,objB);
+            return;
+        }
+    }
+
+    // Manual + Tanmatsu + laptop -> the development environment.
+    //
+    // This is a separate script because setObjectOwner() on an item kills the
+    // object script that asked for it.
+    script buildEnvironment() {
+        if(ResRoom::builtEnv) return;
+        setObjectState(laptop, 1);
+        setObjectName(laptop,"development environment");
+        setObjectOwner(manual, 0);
+        setObjectOwner(tanmatsu, 0);
+        ResRoom::builtEnv = 1;
+
+        egoSay("Read the manual, installed the toolchain.");
+        waitForMessage();
+        egoSay("My laptop is a development environment now.");
+        waitForMessage();
+        ResRoom::showEuros();
+    }
+
+    object tanmatsu {
+        w = 32;
+        h = 16;
+        name = "Tanmatsu";
+        class = { Openable };
+        states = {
+            { 0, 0, "graphics/items/tanmatsu.bmp" }
+        };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A Tanmatsu. A tiny computer with a LoRa radio in it.");
+            return;
+        }
+    }
+
+    object beer {
+        w = 16;
+        h = 16;
+        name = "beer";
+        class = { Drink };
+        states = {
+            { 0, 0, "graphics/items/beer.bmp" }
+        };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A lukewarm beer. Conference standard.");
+            return;
+        case Preposition:
+            sntcPrepo[0] = "to";
+            return;
+        case Give:
+            // Only Annejan takes a beer, and a wasted drink would lock the
+            // game, so the others politely refuse.
+            if(objB is AnnejanKind) {
+                HallMiddle::acceptBeer(objA);
+                return;
+            }
+            if(objB is CavacKind) {
+                egoSay("Cavac only drinks something without alcohol.");
+                waitForMessage();
+                egoSay("Better keep this one.");
+                return;
+            }
+            if(objB is RenzeKind || objB is CvjsKind) {
+                egoSay("They don't want my beer.");
+                return;
+            }
+            ResRoom::defaultAction(vrb,objA,objB);
+            return;
+        }
+    }
+
+    object almzudler {
+        w = 16;
+        h = 16;
+        name = "AlmZudler";
+        class = { Drink };
+        states = {
+            { 0, 0, "graphics/items/almzudler.bmp" }
+        };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("A bottle of AlmZudler. Alpine herbs, pure sugar.");
+            return;
+        case Preposition:
+            sntcPrepo[0] = "to";
+            return;
+        case Give:
+            if(objB is CavacKind) {
+                HallMiddle::acceptAlmZudler(objA);
+                return;
+            }
+            if(objB is AnnejanKind) {
+                egoSay("Annejan wants something with alcohol in it.");
+                waitForMessage();
+                egoSay("Better keep this one.");
+                return;
+            }
+            if(objB is RenzeKind || objB is CvjsKind) {
+                egoSay("They don't want my AlmZudler.");
+                return;
+            }
+            ResRoom::defaultAction(vrb,objA,objB);
+            return;
+        }
+    }
+
+    object wallet {
+        w = 24;
+        h = 16;
+        name = "wallet";
+        states = {
+            { 0, 0, "graphics/items/wallet.bmp" }
+        };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            ResRoom::showEuros();
+            return;
+        }
+    }
+
+    object fighterchess {
+        w = 32;
+        h = 16;
+        name = "FighterChess";
+        class = { Game };
+        states = {
+            { 0, 0, "graphics/items/fighterchess.bmp" }
+        };
+
+        verb(int vrb,int objA,int objB) {
+        case LookAt:
+            egoSay("FighterChess. My own open source multiplayer game.");
+            waitForMessage();
+            egoSay("Chess with fighters, played over LoRa.");
+            return;
+        case Preposition:
+            sntcPrepo[0] = "with";
+            return;
+        }
+    }
+}

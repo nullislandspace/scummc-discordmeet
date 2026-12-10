@@ -1,0 +1,212 @@
+// discordmeet: question menus
+
+#include <scummVars6.s>
+#include "common.sch"
+#include "dialog.sch"
+#include "verbs.sch"
+
+room Dialog {
+
+    script dialogClear(int kill) {
+        int i;
+        char* j;
+
+        if(dialogList) {
+            if(kill) {
+                for(i = 0 ; i < numDialog ; i++) {
+                    // undim() cannot work on an array member directly.
+                    j = dialogList[i];
+                    undim(j);
+                }
+            }
+            undim(dialogList);
+            dialogList = 0;
+        }
+        numDialog = numActiveDialog = 0;
+    }
+
+    script dialogAdd(char* str) {
+        if(numDialog >= MAX_DIALOG_SENTENCE) {
+            dbgPrint("Too many dialog sentences.");
+            return;
+        }
+        unless(dialogList)
+            dimInt(dialogList,MAX_DIALOG_SENTENCE);
+        dialogList[numDialog] = str;
+        numDialog++;
+        if(str) numActiveDialog++;
+    }
+
+    script dialogRemove(int idx, int kill) {
+        int i;
+
+        if(idx < 0 || idx >= numDialog) {
+            dbgPrint("Dialog index out of range: %i{idx}");
+            return;
+        }
+        if(dialogList[idx]) {
+            numActiveDialog--;
+            if(kill)
+                undim(dialogList[idx]);
+            dialogList[idx] = 0;
+        }
+        for(i = idx+1 ; i < numDialog ; i++)
+            dialogList[i-1] = dialogList[i];
+        numDialog--;
+    }
+
+    script showDialog() {
+        int i,v,d,first,last,firstSentence,lastSentence;
+
+        first = last = -1;
+        firstSentence = lastSentence = -1;
+
+        initCharset(ResRoom::verbChset);
+
+        v = 0;
+        d = 0;
+        for(i = 0 ; i < numDialog ; i++) {
+            unless(dialogList[i]) continue;
+            if(firstSentence < 0) firstSentence = i;
+            lastSentence = i;
+            if(v < dialogOffset || v >= dialogOffset+MAX_DIALOG_LINES) {
+                v++;
+                continue;
+            }
+            if(first < 0) first = i;
+            last = i;
+            setCurrentVerb(dialogVerb0 + d);
+            initVerb();
+            setVerbNameString(dialogList[i]);
+            setVerbXY(DIALOG_X,DIALOG_Y+DIALOG_LH*d);
+            setVerbColor(dialogColor);
+            setVerbHiColor(dialogHiColor);
+            setVerbOn();
+            redrawVerb();
+            v++, d++;
+        }
+        for( ; d < MAX_DIALOG_LINES ; d++) {
+            setCurrentVerb(dialogVerb0 + d);
+            setVerbOff();
+            redrawVerb();
+        }
+
+        // Our charsets only cover Latin-1, so the arrows are ASCII.
+        setCurrentVerb(dialogUp);
+        if(first > firstSentence) {
+            initVerb();
+            setVerbName("^");
+            setVerbXY(DIALOG_DX,DIALOG_Y);
+            setVerbColor(dialogColor);
+            setVerbHiColor(dialogHiColor);
+            setVerbOn();
+            redrawVerb();
+        } else {
+            setVerbOff();
+            redrawVerb();
+        }
+
+        setCurrentVerb(dialogDown);
+        if(last < lastSentence) {
+            initVerb();
+            setVerbName("v");
+            setVerbXY(DIALOG_DX,DIALOG_Y+DIALOG_LH*(MAX_DIALOG_LINES-1));
+            setVerbColor(dialogColor);
+            setVerbHiColor(dialogHiColor);
+            setVerbOn();
+            redrawVerb();
+        } else {
+            setVerbOff();
+            redrawVerb();
+        }
+
+        initCharset(ResRoom::textCharset);
+    }
+
+    script dialogInputHandler(int area,int cmd, int btn) {
+        int i,v,d;
+
+        egoPrintBegin();
+        egoPrintOverhead();
+        actorPrintEnd();
+
+        if(area == 4) {
+            ResRoom::keyboardHandler(cmd);
+            return;
+        }
+
+        if(cmd == dialogUp || cmd == dialogDown) {
+            dialogOffset += (cmd == dialogUp ? -1 : 1)*MAX_DIALOG_LINES/2;
+            if(dialogOffset > numActiveDialog-MAX_DIALOG_LINES)
+                dialogOffset = numActiveDialog-MAX_DIALOG_LINES;
+            if(dialogOffset < 0) dialogOffset = 0;
+            showDialog();
+            return;
+        }
+
+        if(cmd < dialogVerb0 || cmd > dialogVerb0+MAX_DIALOG_LINES-1)
+            return;
+
+        // Walk the list the same way showDialog() drew it.
+        i = 0;
+        while(i < numDialog) {
+            unless(dialogList[i]) {
+                i++;
+                continue;
+            }
+            if(v < dialogOffset || v >= dialogOffset+MAX_DIALOG_LINES) {
+                v++;
+                i++;
+                continue;
+            }
+            if(d == cmd-dialogVerb0) break;
+            v++, d++, i++;
+        }
+        selectedSentence = i;
+    }
+
+    script dialogStart(int color, int hiColor) {
+        selectedSentence = -1;
+        dialogOffset = 0;
+        if(numDialog < 1) {
+            dbgPrint("No dialog was setup, nothing to show.");
+            selectedSentence = -2;
+            return;
+        }
+        // The panel becomes the menu.
+        Verbs::showVerbs(0);
+
+        dialogColor = color ? color : VERB_COLOR;
+        dialogHiColor = hiColor ? hiColor : VERB_HI_COLOR;
+        showDialog();
+
+        unless(cursorOn) showCursor();
+
+        if(isScriptRunning(ResRoom::mouseWatch))
+            stopScript(ResRoom::mouseWatch);
+        VAR_VERB_SCRIPT = dialogInputHandler;
+    }
+
+    script dialogHide() {
+        int i;
+
+        for(i = 0 ; i < MAX_DIALOG_LINES ; i++) {
+            setCurrentVerb(dialogVerb0 + i);
+            setVerbOff();
+            redrawVerb();
+        }
+        setCurrentVerb(dialogUp);
+        setVerbOff();
+        redrawVerb();
+        setCurrentVerb(dialogDown);
+        setVerbOff();
+        redrawVerb();
+    }
+
+    script dialogEnd() {
+        dialogHide();
+        Verbs::showVerbs(1);
+        VAR_VERB_SCRIPT = ResRoom::inputHandler;
+        ResRoom::mouseWatch();
+    }
+}

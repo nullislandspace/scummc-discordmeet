@@ -24,7 +24,7 @@ BOXED_ROOMS := outside hall_left hall_mid hall_right
 
 # chars first: the costume blocks of tools/palette.py must exist in every
 # backdrop and panel palette before those images are quantized.
-all: scenes chars costs fonts verbs items rooms boxes sounds
+all: scenes chars costs fonts verbs items rooms boxes sounds ref
 
 scenes:
 	$(PYTHON) mkscenes.py --out scenes.sch
@@ -60,4 +60,10 @@ rooms:
 boxes:
 	$(PYTHON) mkbox.py --room all --out-dir $(ROOT)/graphics/rooms
 
-.PHONY: all scenes chars costs fonts verbs items rooms boxes sounds
+# docs/scummc-reference.md: the whole ScummC language + every built-in function,
+# extracted once from the ScummC checkout so the scripts never have to go and
+# read the compiler sources again.
+ref:
+	$(PYTHON) mkref.py
+
+.PHONY: all scenes chars costs fonts verbs items rooms boxes sounds ref

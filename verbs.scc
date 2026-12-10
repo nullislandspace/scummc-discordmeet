@@ -1,0 +1,200 @@
+// discordmeet: the verb panel, the sentence line and the inventory slots
+//
+// graphics/verbs/verb_background.bmp (320x56) is an ordinary object image
+// pinned at (0, VERB_TOP); the engine draws the labels and the item icons on
+// top of it.  All coordinates come from tools/layout.py + tools/mkverbs.py via
+// scenes.sch, so the art and the script cannot drift apart.
+
+#include <scummVars6.s>
+#include "common.sch"
+#include "verbs.sch"
+
+verb backgroundVerb;
+
+room Verbs {
+
+    object background {
+        states = {
+            { 0, 0, "graphics/verbs/verb_background.bmp" }
+        };
+    }
+
+    script setupVerbs() {
+        int l,c,vrb;
+
+        // The labels use the bold panel charset; it lives in ResRoom so every
+        // room can switch to it and back.
+        initCharset(ResRoom::verbChset);
+
+        setCurrentVerb(backgroundVerb);
+        initVerb();
+        setVerbObject(background,Verbs);
+        setVerbXY(0,VERB_TOP);
+
+        // With no verb selected the sentence offers a walk.
+        sntcVerb = WalkTo;
+
+        setCurrentVerb(SntcLine);
+        initVerb();
+        setVerbName("%v{sntcVerb} %n{sntcObjADesc} %s{sntcPrepo} %n{sntcObjBDesc}");
+        setVerbXY(SENTENCE_X,SENTENCE_Y);
+        setVerbColor(VERB_DIM_COLOR);
+        verbCenter();
+
+        setCurrentVerb(PickUp);
+        initVerb();
+        setVerbName("Pick up");
+        setVerbXY(VERB_COL0_X,VERB_ROW0_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+        setVerbKey('p');
+
+        setCurrentVerb(LookAt);
+        initVerb();
+        setVerbName("look");
+        setVerbXY(VERB_COL1_X,VERB_ROW0_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+        setVerbKey('l');
+
+        setCurrentVerb(TalkTo);
+        initVerb();
+        setVerbName("Talk to");
+        setVerbXY(VERB_COL0_X,VERB_ROW1_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+        setVerbKey('t');
+
+        setCurrentVerb(Use);
+        initVerb();
+        setVerbName("Use");
+        setVerbXY(VERB_COL1_X,VERB_ROW1_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+        setVerbKey('u');
+
+        setCurrentVerb(Give);
+        initVerb();
+        setVerbName("Give");
+        setVerbXY(VERB_COL0_X,VERB_ROW2_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+        setVerbKey('g');
+
+        // Walking needs no verb - clicking the floor does it - but the panel has
+        // a sixth well and "Walk to" is the honest label for "forget my verb".
+        setCurrentVerb(WalkTo);
+        initVerb();
+        setVerbName("Walk to");
+        setVerbXY(VERB_COL1_X,VERB_ROW2_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+        setVerbKey('w');
+
+        setCurrentVerb(invUp);
+        initVerb();
+        setVerbName("^");
+        setVerbXY(INV_UP_X,INV_UP_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+
+        setCurrentVerb(invDown);
+        initVerb();
+        setVerbName("v");
+        setVerbXY(INV_DOWN_X,INV_DOWN_Y);
+        setVerbBackColor(VERB_BACK_COLOR);
+        setVerbColor(VERB_COLOR);
+        setVerbHiColor(VERB_HI_COLOR);
+        setVerbDimColor(VERB_DIM_COLOR);
+        verbCenter();
+        setVerbOn();
+
+        for(l = 0,vrb = invSlot0 ; l < INVENTORY_LINE ; l++)
+            for(c = 0 ; c < INVENTORY_COL ; c++, vrb++) {
+                setCurrentVerb(vrb);
+                initVerb();
+                setVerbXY(INV_X0 + c*INV_DX,INV_Y0 + l*INV_DY);
+                setVerbOn();
+            }
+
+        // Slot 2: the panel verbs, slot 3: the inventory.  showVerbs() swaps
+        // both blocks, which is also how the dialog menus replace them.
+        saveVerbs(PickUp, WalkTo, 2);
+        saveVerbs(invSlot0, invSlot0+INVENTORY_SLOTS-1, 3);
+
+        initCharset(ResRoom::textCharset);
+    }
+
+    script showVerbs(int show) {
+        if(!!show == verbsOn) return;
+
+        if(show) {
+            setCurrentVerb(backgroundVerb);
+            setVerbOn();
+            redrawVerb();
+
+            restoreVerbs(PickUp, WalkTo, 2);
+            restoreVerbs(invSlot0, invSlot0+INVENTORY_SLOTS-1, 3);
+
+            // Items may have appeared while the panel was hidden.
+            ResRoom::inventoryHandler(0);
+
+            setCurrentVerb(SntcLine);
+            setVerbOn();
+            redrawVerb();
+            setCurrentVerb(invUp);
+            setVerbOn();
+            redrawVerb();
+            setCurrentVerb(invDown);
+            setVerbOn();
+            redrawVerb();
+        }
+        else {
+            saveVerbs(PickUp, WalkTo, 2);
+            saveVerbs(invSlot0, invSlot0+INVENTORY_SLOTS-1, 3);
+
+            setCurrentVerb(SntcLine);
+            setVerbOff();
+            redrawVerb();
+            setCurrentVerb(invUp);
+            setVerbOff();
+            redrawVerb();
+            setCurrentVerb(invDown);
+            setVerbOff();
+            redrawVerb();
+            setCurrentVerb(backgroundVerb);
+            setVerbOff();
+            redrawVerb();
+        }
+
+        verbsOn = !!show;
+    }
+}

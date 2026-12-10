@@ -1,0 +1,38 @@
+// discordmeet: question menus (the "ask about" lists)
+//
+// A menu is a set of verb slots holding strings.  Callers add one entry per
+// topic, skip the ones already asked by adding an empty entry, so the index of
+// a topic never moves and the answer switch() stays readable.
+
+char *dialogList;
+int numDialog,numActiveDialog,dialogOffset,selectedSentence;
+int dialogColor, dialogHiColor;
+
+verb dialogVerb0 @ 110, dialogVerb1 @ 111;
+verb dialogVerb2 @ 112, dialogVerb3 @ 113;
+verb dialogUp, dialogDown;
+
+// Four lines of 11 px fit between the sentence line and the bottom of the
+// panel; 20 topics is more than any character here ever offers at once.
+#define MAX_DIALOG_LINES    4
+#define MAX_DIALOG_SENTENCE 20
+
+#define DIALOG_X   86   // the baked logo occupies x 4 .. 80 of the panel
+#define DIALOG_Y   145
+#define DIALOG_DX  72   // paging arrows
+#define DIALOG_LH  11
+
+room Dialog {
+    // Reset the dialog list
+    script dialogClear(int kill);
+    // Add an entry to the dialog list
+    script dialogAdd(char* str);
+    // Remove an entry, if kill is not zero undim the string too
+    script dialogRemove(int idx, int kill);
+    // Start a dialog
+    script dialogStart(int color, int hiColor);
+    // Hide the dialog verbs
+    script dialogHide();
+    // End a dialog
+    script dialogEnd();
+}
