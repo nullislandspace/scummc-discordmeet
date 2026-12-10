@@ -214,8 +214,8 @@
 #define INVENTORY_COL 3
 #define INVENTORY_LINE 2
 #define INVENTORY_SLOTS 6
-#define INV_X0 196
-#define INV_Y0 162
+#define INV_X0 198
+#define INV_Y0 160
 #define INV_DX 40
 #define INV_DY 18
 #define VERB_COL0_X 104

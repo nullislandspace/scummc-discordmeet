@@ -124,14 +124,83 @@ room Dialog {
         initCharset(ResRoom::textCharset);
     }
 
-    script dialogInputHandler(int area,int cmd, int btn) {
+    // Walk the list exactly the way showDialog() drew it and return the index
+    // of the slot-th visible entry (-1 when that slot is empty).  The mouse and
+    // the keyboard path share this, so they can never disagree.
+    script dialogEntry(int slot) {
         int i,v,d;
+
+        i = v = d = 0;
+        while(i < numDialog) {
+            unless(dialogList[i]) {
+                i++;
+                continue;
+            }
+            if(v < dialogOffset || v >= dialogOffset+MAX_DIALOG_LINES) {
+                v++, i++;
+                continue;
+            }
+            if(d == slot)
+                return i;
+            v++, d++, i++;
+        }
+        return -1;
+    }
+
+    // Index of the last entry in the list.  Every conversation menu ends with a
+    // "that's all" entry, so this is what Escape picks.
+    script dialogLast() {
+        int i;
+
+        for(i = numDialog-1 ; i >= 0 ; i--)
+            if(dialogList[i])
+                return i;
+        return -1;
+    }
+
+    // Keyboard input for an open menu: '1'..'4' pick a visible entry, '-' and
+    // '=' page, Escape ends the conversation.  Returns 0 for keys we do not
+    // own, so the caller can still run the normal keyboard handler.
+    script dialogKey(int key) {
+        int line;
+
+        if(key >= '1' && key <= '0' + MAX_DIALOG_LINES) {
+            line = dialogEntry(key - '1');
+            if(line < 0)
+                return 0;
+            selectedSentence = line;
+            return 1;
+        }
+
+        if(key == DIALOG_KEY_UP || key == DIALOG_KEY_DOWN) {
+            dialogOffset += (key == DIALOG_KEY_UP ? -1 : 1)*MAX_DIALOG_LINES/2;
+            if(dialogOffset > numActiveDialog-MAX_DIALOG_LINES)
+                dialogOffset = numActiveDialog-MAX_DIALOG_LINES;
+            if(dialogOffset < 0) dialogOffset = 0;
+            showDialog();
+            return 1;
+        }
+
+        if(key == DIALOG_KEY_ESC) {
+            // Ending a conversation is the same as picking its last entry.
+            selectedSentence = dialogLast();
+            if(selectedSentence < 0)
+                selectedSentence = -2;
+            return 1;
+        }
+
+        return 0;
+    }
+
+    script dialogInputHandler(int area,int cmd, int btn) {
 
         egoPrintBegin();
         egoPrintOverhead();
         actorPrintEnd();
 
         if(area == 4) {
+            if(dialogKey(cmd))
+                return;
             ResRoom::keyboardHandler(cmd);
             return;
         }
@@ -148,22 +217,7 @@ room Dialog {
         if(cmd < dialogVerb0 || cmd > dialogVerb0+MAX_DIALOG_LINES-1)
             return;
 
-        // Walk the list the same way showDialog() drew it.
-        i = 0;
-        while(i < numDialog) {
-            unless(dialogList[i]) {
-                i++;
-                continue;
-            }
-            if(v < dialogOffset || v >= dialogOffset+MAX_DIALOG_LINES) {
-                v++;
-                i++;
-                continue;
-            }
-            if(d == cmd-dialogVerb0) break;
-            v++, d++, i++;
-        }
-        selectedSentence = i;
+        selectedSentence = dialogEntry(cmd - dialogVerb0);
     }
 
     script dialogStart(int color, int hiColor) {

@@ -168,6 +168,9 @@ room Outside {
             Verbs::setupVerbs();
             Actors::setupActors();
 
+            // setupActors() only places the NPCs; the ego has to arrive here.
+            putActorAt(VAR_EGO,OUTSIDE_EGO_X,OUTSIDE_EGO_Y,Outside);
+
             cutscene(2) {
                 try {
                     printBegin();

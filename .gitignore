@@ -19,6 +19,9 @@ __pycache__/
 *.raw
 *.mid
 
+# Compiled playtest driver (tools/Makefile)
+tools/xplay
+
 # Enlarged previews written by mkrooms.py --png / tools/preview.py
 *.preview.png
 graphics/**/*.png

@@ -66,4 +66,14 @@ boxes:
 ref:
 	$(PYTHON) mkref.py
 
-.PHONY: all scenes chars costs fonts verbs items rooms boxes sounds ref
+# tools/xplay: synthetic mouse/keyboard input plus window capture, used by
+# `make playtest`.  It is part of the project so a playtest is reproducible.
+CC ?= gcc
+XLIBS := $(shell pkg-config --cflags --libs x11 xtst)
+
+xplay: xplay-tool
+
+xplay-tool: xplay.c
+	$(CC) -O2 -Wall -o xplay xplay.c $(XLIBS)
+
+.PHONY: all scenes chars costs fonts verbs items rooms boxes sounds ref xplay xplay-tool

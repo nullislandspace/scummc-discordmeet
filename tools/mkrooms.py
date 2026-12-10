@@ -88,8 +88,10 @@ def draw_outside(c):
     x, y, w, h = layout.ROOMS["outside"]["objects"]["vend"]
     c.shadow(x - 2, y + h - 2, w + 4, 4, P.CONCRETE_DARK)
     c.box3d(x, y, w, h, P.METAL, P.METAL_LIGHT, P.METAL_DARK)
-    c.rect(x, y, w, 10, P.SIGN_RED)
-    c.center_text("DRINKS  1 EUR", x + w // 2, y + 5, 8, P.WHITE, max_w=w - 4)
+    c.rect(x, y, w, 12, P.SIGN_RED)
+    c.hline(x, y + 11, w, P.SIGN_RED_DARK)
+    c.center_text("DRINKS", x + w // 2, y + 4, 8, P.WHITE, max_w=w - 6)
+    c.center_text("1 EUR", x + w // 2, y + 9, 7, P.WHITE, max_w=w - 6)
     # glass window with the two bottles
     c.rect(x + 3, y + 13, 27, 30, P.SCREEN_OFF)
     c.frame(x + 3, y + 13, 27, 30, P.METAL_DARK)

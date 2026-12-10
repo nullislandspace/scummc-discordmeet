@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Draw the inventory/prop icons (graphics/items/*.bmp).
 
-Icons are drawn on a magenta background and saved with the full 256 colour
-palette, because ScummC marks the *last* palette entry of an image as the
-transparent colour (scc_img.c: img->trans = img->ncol-1).  Index 255 is magenta
-in tools/palette.py, so everything left unpainted becomes transparent.
+Object images are always opaque: `scc` compiles them with transparentColor = -1
+(scc_roobj.c passes -1 for every object state image), so a magenta background
+would be drawn as magenta.  Icons are therefore painted on the same colour the
+inventory wells have in the verb panel (tools/mkverbs.py WELL_FACE).
 
-# Size limits: the panel draws an icon with its top-left at an inventory well
-# (40x19, 18 rows apart, see tools/mkverbs.py), and `scc` requires every state
-# image to be a multiple of 8 in width and height (scc_roobj.c: "Image width
-# and height must be multiples of 8.").  So: width <= 32, the largest multiple
-# of 8 that fits a 40 px well, and height 16.
+# Size limits: `scc` requires every state image to be a multiple of 8 in width
+# and height (scc_roobj.c: "Image width and height must be multiples of 8."),
+# and the engine anchors an icon with its top-left at the inventory verb
+# position.  Every icon is drawn exactly SLOT_W x SLOT_H = 32x16, the largest
+# multiple of 8 that fits a 40x19 well, and the art is centered inside it.  The
+# anchor itself lives in tools/mkverbs.py (INV_ICON_INSET -> scenes.sch).
 """
 
 import argparse
@@ -26,8 +27,9 @@ from mkart import Canvas, FONT_MONO, FONT_BOLD
 
 
 def new_canvas(w, h):
+    """Canvas pre-tinted with the verb-panel well colour: icons are opaque."""
     canvas = Canvas(w, h)
-    canvas.fill(P.TRANSPARENT)
+    canvas.fill(mkverbs.WELL_FACE)
     return canvas
 
 
@@ -154,8 +156,7 @@ ITEMS = [
     ("fighterchess", (32, 16), draw_fighterchess),
 ]
 
-MAX_W = 32
-MAX_H = 16
+SLOT_W, SLOT_H = 32, 16
 
 
 def main():
@@ -171,10 +172,18 @@ def main():
     for name, (w, h), paint in ITEMS:
         if args.only not in ("all", name):
             continue
-        assert w <= MAX_W and h <= MAX_H, "%s does not fit an inventory slot" % name
-        canvas = new_canvas(w, h)
-        paint(canvas)
-        canvas.save_sprite(os.path.join(out_dir, name + ".bmp"))
+        assert w <= SLOT_W and h <= SLOT_H, "%s does not fit an inventory slot" % name
+        art = new_canvas(w, h)
+        paint(art)
+        path = os.path.join(out_dir, name + ".bmp")
+        if (w, h) == (SLOT_W, SLOT_H):
+            art.save_sprite(path)
+            continue
+        # Smaller items get the full slot canvas so the engine's top-left
+        # anchor lands them in the middle of their well.
+        slot = new_canvas(SLOT_W, SLOT_H)
+        slot.paste(art, (SLOT_W - w) // 2, (SLOT_H - h) // 2)
+        slot.save_sprite(path)
     return 0
 
 

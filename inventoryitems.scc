@@ -42,7 +42,7 @@ room InventoryItems {
     }
 
     object manual {
-        w = 24;
+        w = 32;
         h = 16;
         name = "First steps manual";
         class = { Manual };
@@ -103,7 +103,7 @@ room InventoryItems {
     }
 
     object beer {
-        w = 16;
+        w = 32;
         h = 16;
         name = "beer";
         class = { Drink };
@@ -141,7 +141,7 @@ room InventoryItems {
     }
 
     object almzudler {
-        w = 16;
+        w = 32;
         h = 16;
         name = "AlmZudler";
         class = { Drink };
@@ -177,7 +177,7 @@ room InventoryItems {
     }
 
     object wallet {
-        w = 24;
+        w = 32;
         h = 16;
         name = "wallet";
         states = {

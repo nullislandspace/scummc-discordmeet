@@ -97,17 +97,54 @@ class Canvas:
         self.ellipse(x, y, w, max(3, h), idx)
 
     # --- text -------------------------------------------------------------
+    def _glyph_mask(self, s, size, path):
+        """1 bit glyph bitmap of a string, plus its layout offset.
+
+        PIL draws TrueType text antialiased.  Every asset here is quantized into
+        a fixed 256 colour palette, and the gray edge pixels of an 8 px glyph
+        land on whatever palette entry happens to be nearest - which is how a
+        sign ends up as smudged noise.  Asking the font for its 1 bit mask gives
+        hard pixel edges that survive any quantization.
+
+        The mask is the ink box only, and getbbox() says where that box sits
+        relative to the text origin (FreeTypeFont.getoffset() would be the
+        modern spelling, but it is not in every Pillow build).  Subtracting it
+        in _stamp() means text(x, y) puts the *ink* at (x, y), not the gap
+        above the capitals.
+        """
+        f = font(path, size)
+        mask = f.getmask(s, mode="1")
+        box = f.getbbox(s)
+        return f, mask, (box[0], box[1])
+
+    def _stamp(self, mask, off, x, y, idx, anchor="lt"):
+        mw, mh = mask.size
+        ox, oy = off
+        if anchor == "mm":
+            x, y = x - mw // 2 - ox, y - mh // 2 - oy
+        else:
+            x, y = x - ox, y - oy
+        for my in range(mh):
+            sy = int(y) + my
+            if sy < 0 or sy >= self.h:
+                continue
+            for mx in range(mw):
+                if not mask.getpixel((mx, my)):
+                    continue
+                sx = int(x) + mx
+                if 0 <= sx < self.w:
+                    self.d.point([sx, sy], fill=col(idx))
+
     def text(self, s, x, y, size=11, idx=P.WHITE, path=FONT_BOLD, anchor="lt",
              shadow=None):
-        f = font(path, size)
+        f, mask, off = self._glyph_mask(s, size, path)
         if shadow is not None:
-            self.d.text((x + 1, y + 1), s, font=f, fill=col(shadow), anchor=anchor)
-        self.d.text((x, y), s, font=f, fill=col(idx), anchor=anchor)
+            self._stamp(mask, off, x + 1, y + 1, shadow, anchor)
+        self._stamp(mask, off, x, y, idx, anchor)
 
     def text_w(self, s, size=11, path=FONT_BOLD):
-        f = font(path, size)
-        x0, y0, x1, y1 = self.d.textbbox((0, 0), s, font=f)
-        return x1 - x0
+        _, mask, _ = self._glyph_mask(s, size, path)
+        return mask.size[0]
 
     def fit_size(self, s, max_w, size=11, path=FONT_BOLD):
         """Shrink the font until the string fits in max_w pixels."""
@@ -166,6 +203,10 @@ class Canvas:
         for _ in range(int(w * h * density)):
             self.d.point([x + rng.randrange(w), y + rng.randrange(h)],
                          fill=col(idx))
+
+    def paste(self, other, x, y):
+        """Blit another Canvas into this one, top-left at (x, y)."""
+        self.img.paste(other.img, (int(x), int(y)))
 
     # --- output -----------------------------------------------------------
     def save_sprite(self, path):

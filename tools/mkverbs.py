@@ -12,7 +12,8 @@ never drift apart.  Virtual screen layout (320x200, room image 320x144):
     144  separator line
     145  sentence line well        text at (160, 147), verbCenter()
     159  verb wells (2 x 3)        text at y = 161, 174, 187, x = 104, 150
-    159  inventory wells (3 x 2)   icons at (196 + c*40, 162 + l*18)
+    159  inventory wells (3 x 2)   wells at (194 + c*40, 159 + l*18),
+                                   32x16 icons at (198 + c*40, 160 + l*18)
     159  logo block                x 4 .. 80
 
 The charsets from tools/mkfonts.sh only cover Latin-1, so every label baked here
@@ -40,10 +41,19 @@ VERB_COLS = [104, 150]               # 2 columns x 3 rows = 6 verb wells
 VERB_ROWS = [17, 30, 43]             # top of the glyphs, panel relative
 VERB_WELL = (44, 12)                 # w, h
 
-INV_X0, INV_Y0 = 196, 18             # icon top-left of slot (col 0, row 0)
+INV_WELL0 = (194, 15)                # top-left of the first inventory well
 INV_DX, INV_DY = 40, 18
 INV_COL, INV_LINE = 3, 2             # 6 inventory slots
 INV_WELL = (40, 19)
+WELL_FACE, WELL_LIGHT, WELL_DARK = P.BLUE_VDARK, P.GREY_DARK, P.BLACK
+
+# The engine anchors an object image with its top-left at the verb position, so
+# an icon needs its own inset inside the well: a 32x16 icon centered in the
+# interior of a 40x19 well.  layout.py writes the inset position into scenes.sch
+# and mkitems.py draws every icon exactly 32x16, so both stay centered.
+INV_ICON_INSET = (4, 1)
+INV_X0, INV_Y0 = (INV_WELL0[0] + INV_ICON_INSET[0],
+                  INV_WELL0[1] + INV_ICON_INSET[1])
 
 LOGO_RECT = (4, 15, 76, 37)
 
@@ -73,22 +83,22 @@ def draw_panel(path, preview=False):
     for cx in VERB_COLS:
         for ty in VERB_ROWS:
             canvas.box3d(cx - ww // 2, ty - 2, ww, wh,
-                         P.BLUE_VDARK, P.GREY_DARK, P.BLACK)
+                         WELL_FACE, WELL_LIGHT, WELL_DARK)
 
     # Inventory wells.
     ww, wh = INV_WELL
     for c in range(INV_COL):
         for l in range(INV_LINE):
-            canvas.box3d(INV_X0 + c * INV_DX - 2, INV_Y0 + l * INV_DY - 3, ww, wh,
-                         P.BLUE_VDARK, P.GREY_DARK, P.BLACK)
+            canvas.box3d(INV_WELL0[0] + c * INV_DX, INV_WELL0[1] + l * INV_DY,
+                         ww, wh, WELL_FACE, WELL_LIGHT, WELL_DARK)
 
     # Inventory paging arrows.
     ax, ay, aw, ah = ARROW_WELL
     for row in ARROW_ROWS:
-        canvas.box3d(ax, row - 2, aw, ah, P.BLUE_VDARK, P.GREY_DARK, P.BLACK)
+        canvas.box3d(ax, row - 2, aw, ah, WELL_FACE, WELL_LIGHT, WELL_DARK)
     # Logo block: the panel is recognisable before the first verb is drawn.
     x, y, w, h = LOGO_RECT
-    canvas.box3d(x, y, w, h, P.BLUE_VDARK, P.GREY_DARK, P.BLACK)
+    canvas.box3d(x, y, w, h, WELL_FACE, WELL_LIGHT, WELL_DARK)
     canvas.center_text("discord", x + w // 2, y + 12, 13, P.VERB_HI, max_w=w - 8)
     canvas.center_text("meet", x + w // 2, y + 27, 13, P.TEXT_GOLD, max_w=w - 8)
 

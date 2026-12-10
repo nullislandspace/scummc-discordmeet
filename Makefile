@@ -13,6 +13,8 @@
 #   make check       build + install + detection smoke test
 #   make test        md5 regression on the unmasked scummc6 build
 #   make install-ref / install-test   md5 regression on the installed files
+#   make playtest    install, then drive the game with tools/xplay and take
+#                    screenshots (STEPS="...; shot name; ..." KEEP=1 OUT=dir)
 
 GAME_NAME = discordmeet
 
@@ -77,6 +79,20 @@ check: detect
 assets:
 	$(MAKE) -C tools all
 
+### Playtest
+#
+# Installs, then drives the installed game with tools/xplay and collects
+# screenshots; see tools/playtest.sh for STEPS / KEEP / OUT.  ScummVM needs a
+# display and a writable config directory, so this runs outside the sandbox.
+
+OUT ?= /tmp/discordmeet-playtest
+
+playtest: install tools/xplay
+	./tools/playtest.sh
+
+tools/xplay: tools/xplay.c
+	$(MAKE) -C tools xplay-tool
+
 ### md5 regression for the installed set
 
 INSTALL_REF = $(GAME_NAME)-install.md5
@@ -92,4 +108,4 @@ install-test: $(INSTALL_FILES)
 	   md5sum < $$f | cut -d ' ' -f 1 ; \
 	done | diff -u $(INSTALL_REF) -
 
-.PHONY: install uninstall run detect check assets costs install-ref install-test
+.PHONY: install uninstall run detect check assets costs playtest install-ref install-test
