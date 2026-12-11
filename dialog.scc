@@ -121,7 +121,7 @@ room Dialog {
             redrawVerb();
         }
 
-        initCharset(ResRoom::textCharset);
+        ResRoom::talkCharset();
     }
 
     // Walk the list exactly the way showDialog() drew it and return the index

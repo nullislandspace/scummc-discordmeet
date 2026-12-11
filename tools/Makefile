@@ -13,6 +13,10 @@ SOUN   := $(BUILD)/soun
 
 # Font rendering parameters (measured with tools/mkfonts.sh)
 FONT_DIR  ?= /usr/share/fonts/truetype/dejavu
+SCUMM_FONT ?= $(abspath $(ROOT)/fonts/src/lucasarts-scumm-outline.otf)
+TEXT_CH   ?= 768
+VERB_CH   ?= 384
+GUI_CH    ?= 384
 HDPI      ?= 96
 VDPI      ?= 96
 VSPACE    ?= 2
@@ -45,6 +49,8 @@ items:
 
 fonts:
 	./mkfonts.sh --char "$(CHAR)" --font-dir $(FONT_DIR) --out-dir $(ROOT)/fonts \
+	    --scumm-font $(SCUMM_FONT) --text-ch $(TEXT_CH) \
+	    --verb-ch $(VERB_CH) --gui-ch $(GUI_CH) \
 	    --hdpi $(HDPI) --vdpi $(VDPI) --vspace $(VSPACE) \
 	    --bmp-width $(BMP_WIDTH) --bmp-space $(BMP_SPACE)
 

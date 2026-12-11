@@ -30,6 +30,35 @@ checkout belongs here.
 - `sentence[0] = "..."; Dialog::dialogAdd(sentence); sentence = 0;` is the real openquest
   idiom for handing a string to a script parameter.  Do not "fix" it.
 
+## Charsets (fonts, two-tone glyphs)
+
+- `char -ibmp` picks **bits per pixel from the palette of the grid BMP**: 2 colours -> 1 bpp, 3-5
+  -> 2 bpp, 9-17 -> 3 bpp.  The cell frame must sit at index `ncol-1` = `(1 << bpp) - 1`, so a
+  4-colour grid has to carry its frame at index **3**.  `char -font -obmp` writes 0 = background,
+  1 = ink, 2 = frame; feed it a 4th colour and it exports 2 bpp.
+- `char -ichar -obmp` writes one colour *more* than the resource has: the frame lands on index
+  `1 << bpp` (4 for 2 bpp).  Everything else round-trips byte-identically, including the glyph
+  offset table - use that to check a grid edit instead of decoding the CHAR bits by hand.
+- ScummVM (`CharsetRendererClassic::drawBitsN`) maps every glyph pixel through
+  `_charsetColorMap[]`: index 0 is transparent, and **index 1 is engine-owned** - `setColor()`
+  overwrites `_charsetColorMap[1]` with the current text colour (`setActorTalkColor`, `printColor`,
+  `setVerbColor`).  Every other index is whatever `setCharsetColors([16 values])` (op 0x6B9D,
+  exactly 16 entries) put there.  A 2 bpp charset can therefore paint a fill *and* a fixed outline
+  at the same time: body at index 1, contour at index 2.
+- `initCharset()` re-seeds the colour map from the charset palette, so a room that swaps to the
+  verb charset and back (`Verbs::showVerbs()`, `Dialog::showDialog()`) must re-apply
+  `setCharsetColors()`.  `ResRoom::talkCharset()` does init + colours in one place for exactly
+  that reason.
+- Outlined fonts need room: below ~8 px per glyph the counters of `o`/`e`/`a` collapse and two-tone
+  turns to mud.  Shipped split: outlined SCUMM font for `vera` (`-ch 768`, 13 px cell), DejaVu for
+  `verbs` (11 px) and `vera-gui` (12 px).
+- `char` cell scanning in `new_charmap_from_bitmap()` cuts glyph rectangles **one column short** of
+  the frame they sit in, and a naive port of it finds ~660 rects instead of the real ~254.  Never
+  reason about glyph interiors per cell: `tools/mkoutline.py` measures the empty areas over the
+  whole grid instead (0-1 BFS, crossing ink costs 1, crossing a frame costs 0).
+- `-ch` (cell height) is the only real size knob of `char -font`; cell pitch is
+  `max glyph width + 2 * -bmp-space`.
+
 ## Resources and packaging
 
 - `sld` writes `<out>.sou` **only when the game declares at least one `voice`**:

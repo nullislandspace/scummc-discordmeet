@@ -114,5 +114,6 @@ room ResRoom {
     script spendEuros(int amount);
     script showEuros();
     script infoComplete();
+    script talkCharset();
     script quit();
 }

@@ -22,11 +22,14 @@ room Actors {
 
     script setupActors() {
 
+        // Speech is drawn with the two-tone talk charset: the actor colour fills
+        // the glyph body, the charset outline colour (ResRoom::talkCharset())
+        // draws the dark 1-pixel contour around it.
         setCurrentActor(tanja);
         initActor();
         setActorCostume(tanjaCost);
         setActorName("Tanja Greenhorn");
-        setActorTalkColor(TANJA_COLOR);
+        setActorTalkColor(TALK_COLOR);
         setActorWalkSpeed(2,1);
         setActorWidth(20);
         setActorAnimSpeed(4);
@@ -36,7 +39,7 @@ room Actors {
         initActor();
         setActorCostume(renzeCost);
         setActorName("Renze");
-        setActorTalkColor(RENZE_COLOR);
+        setActorTalkColor(TALK_COLOR);
         setActorWalkSpeed(1,1);
         setActorWidth(24);
         setActorAnimSpeed(3);
@@ -49,7 +52,7 @@ room Actors {
         initActor();
         setActorCostume(cavacCost);
         setActorName("Cavac");
-        setActorTalkColor(CAVAC_COLOR);
+        setActorTalkColor(TALK_COLOR);
         setActorWalkSpeed(1,1);
         setActorWidth(24);
         setActorAnimSpeed(2);
@@ -62,7 +65,7 @@ room Actors {
         initActor();
         setActorCostume(cvjsCost);
         setActorName("CVJS");
-        setActorTalkColor(CVJS_COLOR);
+        setActorTalkColor(TALK_COLOR);
         setActorWalkSpeed(1,1);
         setActorWidth(22);
         setActorAnimSpeed(4);
@@ -75,7 +78,7 @@ room Actors {
         initActor();
         setActorCostume(annejanCost);
         setActorName("Annejan");
-        setActorTalkColor(ANNEJAN_COLOR);
+        setActorTalkColor(TALK_COLOR);
         setActorWalkSpeed(1,1);
         setActorWidth(24);
         setActorAnimSpeed(3);

@@ -452,6 +452,16 @@ room ResRoom {
         return 0;
     }
 
+    // The talk/body charset is two-tone: index 1 holds the body of every stroke
+    // and ScummVM replaces it with the current text colour, index 2 is the fixed
+    // 1-pixel outline set here (mkoutline.py splits the glyphs that way).  Every
+    // room switch reloads the charset, so the colours live in this one script.
+    script talkCharset() {
+        initCharset(textCharset);
+        setCharsetColors([ 0, TALK_COLOR, TEXT_SHADOW_COLOR, 0,
+                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]);
+    }
+
     script quit() {
         shutdown();
     }
@@ -492,7 +502,7 @@ room ResRoom {
 
         // Must match the backdrop height (320x144) or the graphics go wacky.
         setScreen(0, 144);
-        initCharset(textCharset);
+        talkCharset();
 
         // actor id -> object id map
         dimInt(actorObject,0x10);

@@ -150,7 +150,7 @@ room Verbs {
         saveVerbs(PickUp, WalkTo, 2);
         saveVerbs(invSlot0, invSlot0+INVENTORY_SLOTS-1, 3);
 
-        initCharset(ResRoom::textCharset);
+        ResRoom::talkCharset();
     }
 
     script showVerbs(int show) {

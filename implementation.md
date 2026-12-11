@@ -286,7 +286,7 @@ Hall middle → AlmZudler+Cavac ×3 → CVJS ×2 → beer+Annejan ×3 → TheClo
   once in Phase 3 and reuse it in every generated asset so `cost`/`char` never remap colours.
 - **Charsets:** charset 1 is forced for the ScummVM GUI (`chset guiCharset @ 1 = "vera-gui.char"`),
   a second charset for talk text, a third for the small dialog/question menu, a fourth for verb
-  labels. Generate from DejaVu/Noto TTFs with `char -obmp` then `char -ochar`.
+  labels. Generate from a vector font with `char -font ... -obmp` then `char -ochar`.
 - **Question menu:** ScummC has no built-in conversation menu. Implement one helper in `ResRoom`:
   `script askMenu(int npc, char* title, char** topics, int count)` that draws numbered lines with
   the small charset and `printAt`, polls `VAR_VIRT_MOUSE_X`/`VAR_VIRT_MOUSE_Y` for hover and
@@ -310,8 +310,9 @@ looks like. Do not re-derive these from the ScummC sources — they are written 
   (a null pointer means "grey this entry out") and consumed with
   `do breakScript() while(selectedSentence < 0)`. Paging uses `^`/`v` verb buttons; there is no
   number-key selection and no Esc cancel — every menu ends with an explicit "That's all. Thanks."
-- **3 charsets, not 4**: `vera` (body), `vera-gui` pinned `@ 1` (ScummVM GUI), `verbs` (labels);
-  the question menu reuses `ResRoom::verbChset`.
+- **3 charsets, not 4**: `vera` (body + spoken text, rendered from the outlined SCUMM font in
+  `fonts/src/`), `vera-gui` pinned `@ 1` (ScummVM GUI), `verbs` (labels); the question menu reuses
+  `ResRoom::verbChset`.
 - **6 inventory slots** (`invSlot0..5`, `INVENTORY_COL 3`, `INVENTORY_LINE 2`, `INV_X0 196`,
   `INV_Y0 162`, `INV_DX 40`, `INV_DY 18`, `invUp` at 185/161, `invDown` at 185/187) paged by
   `ResRoom::invOffset` — not 8 slots.
@@ -349,7 +350,8 @@ discordmeet/
   inventoryitems.scc/.sch   # inventory objects + item verb matrix
   dialog.scc/.sch           # Renze/Cavac/CVJS/Annejan topic tables
   cutscene.scc  end.scc  verbs.scc/.sch  actors.scc/.sch
-  fonts/                    # vera.bmp vera-gui.bmp dialog.bmp verbs.bmp  (source bitmaps)
+  fonts/                    # vera.bmp vera-gui.bmp verbs.bmp  (charset grids, generated)
+  fonts/src/                # lucasarts-scumm-outline.otf + license.txt + readme.txt + the .zip
   graphics/rooms/           # outside.bmp hall_left.bmp hall_mid.bmp hall_right.bmp cloudcard.bmp endcard.bmp
   graphics/rooms/*.box      # walkboxes (boxedit)
   graphics/rooms/*_mask1.bmp# optional zplane masks for depth effects
@@ -372,10 +374,14 @@ discordmeet.md5 tools/out/` (already partly present).
 Everything is generated in-repo with scripts so the game is reproducible and 100% original.
 
 - **Fonts** — `tools/mkfonts.sh`:
-  `char -obmp fonts/vera.bmp -ifont /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf -charwidth 800 -charheight 1100 -resx 96 -resy 96 -linespace 2 -force-palette 4 -width 800`
-  then `char -ochar vera.char -ibmp fonts/vera.bmp`. Values are tuned in Phase 2 (the example uses
-  800x248 for body text, 800x224 for the GUI font, 800x104 for verb labels). Verify by reading the
-  talk box in-game; if glyphs clip, raise `-charheight`/`-linespace`.
+  `char -font <font> -ch <N> -hdpi 96 -vdpi 96 -vspace 2 -bmp-width 800 -bmp-space 8 -obmp fonts/<name>.bmp`
+  and then the example.mak rule `char -ochar vera.char -ibmp fonts/vera.bmp`.  `-ch` is the only
+  real knob: it fixes the glyph cell height, which is the line height of the charset.  Shipped
+  values (measured cell heights in parentheses): `vera` = lucasarts-scumm-outline.otf `-ch 768`
+  (13 px), `verbs` = DejaVuSans-Bold `-ch 384` (11 px), `vera-gui` = DejaVuSans `-ch 384` (12 px).
+  `mkfonts.sh` then post-processes `fonts/vera.bmp` with `tools/mkoutline.py`, which re-indexes the
+  grid into a two-tone charset (1 = stroke body, 2 = contour, 3 = cell frame).  `--no-two-tone`
+  keeps the plain outline grid; `--variant solid` fills counters as well.
 - **Rooms** — `tools/mkrooms.py` (PIL): draws the 320x144 backdrops from primitives (walls, floor
   perspective, counters, shelf, vending machine, cloud), quantises to the shared 256-colour palette
   and writes 8-bit BMPs. One script per room, deterministic, `--preview` writes a PNG to `tools/out/`
@@ -764,6 +770,48 @@ Each step must pass with mouse only; then repeat with keyboard only.
   build; ScummVM may scale the window.
   Progress: 98/125 tasks.  Everything still open is a runtime/playtest task and needs a graphical
   login.
+
+- **2026-12-10 (round 27) — Readable spoken text.**  User report: the text *above* the characters
+  (ego + NPC speech) was unreadable because light-yellow glyph pixels landed on the bright room
+  backdrops; the panel/verb text at the bottom was fine and stayed untouched.  One change cycle:
+  (1) every `setActorTalkColor()` in `actors.scc` now uses `TEXT_SHADOW_COLOR` (60,66,78), so
+  spoken text is dark, and (2) the body/spoken charset `vera` is rendered from
+  **"LucasArts SCUMM - Outline"** by "Goatmeal" (`fonts/src/`, CC BY-NC-SA 3.0: attribution,
+  non-commercial, share-alike — the game is free and credits the font in README.md).  Its glyphs
+  are hollow 1-pixel outlines, so glyph interiors stay transparent: dark outlined text reads on
+  the bright walls, light outlined text still reads on the dark cutscene cards.
+  `-ch 768` reproduces the old 13 px cell exactly, so nothing in the layout moved.  `verbs`
+  (11 px cell) and `vera-gui` (12 px) deliberately stay on DejaVu: outlined lowercase collapses
+  into mush below ~8 px and those two charsets are too short for the outline style.
+  Verified headlessly from the charset grid instead of by screenshot: cell 32 (space) is empty,
+  every printable ASCII cell 33..126 carries ink, and `A`/`B`/`a` land on their own codes.
+  `vera.char` 4879 -> 6655 bytes, `scummc6.001` 146532 -> 148308.  Both md5 references refreshed
+  (`make test-ref`, `make install-ref`); `make test` and `make install-test` pass.  Installed into
+  `~/games/discordmeet` for the user to judge whether the outline look is wanted everywhere.
+
+- **2026-12-11 (round 28) — Two-tone charset: outline *and* fill.**  Follow-up to round 27: the
+  hollow outline glyphs were legible but thin.  A CHAR resource is not restricted to one colour —
+  ScummVM maps every glyph pixel through `_charsetColorMap[]`: index 0 transparent, index 1 replaced
+  by the current text colour, indices 2..15 set by `setCharsetColors()` (16 values, op 0x6B9D).  A
+  2 bpp charset can therefore paint body and outline in one pass.  New `tools/mkoutline.py`
+  re-indexes the grid rendered by `char -font`: stroke body → index 1, contour → index 2, cell frame
+  → index 3 (index `ncol-1`, what `char -ibmp` expects for a 4-colour palette).  Empty areas are
+  measured with a 0-1 BFS over the whole grid (crossing ink costs 1, crossing a frame costs 0)
+  instead of per cell, because `char` own cell scan cuts glyph rectangles one column short of their
+  frame.  Result on `fonts/vera.bmp` (800x243): 8769 contour px, 4223 body px, 10320 frame px;
+  `vera.char` stays 6655 bytes / 2 bpp / 254 glyphs, and a `char -ochar` → `char -obmp` round trip
+  is identical to the grid except the frame reappearing at index 4 (`1 << bpp`).
+  Wiring: `ResRoom::talkCharset()` in `common.scc` does `initCharset(textCharset)` plus
+  `setCharsetColors([0, TALK_COLOR, TEXT_SHADOW_COLOR, 0 x13])` — `initCharset()` re-seeds the colour
+  map, so `main()`, `Dialog::showDialog()` and `Verbs::showVerbs()` all call it after swapping back
+  from the verb charset.  `actors.scc` went back to `setActorTalkColor(TALK_COLOR)`, so speech is a
+  bright solid letter with a dark 1 px contour, while the cutscene/end cards keep their bright
+  `printColor()` fills on the near-black background.  Fill colour is still chosen per speaker: index
+  1 follows the active text colour, only the contour is fixed by the charset.
+  User confirmed on a real run that the dialog text is readable now.  `verbs` and `vera-gui` stay
+  1 bpp DejaVu.  Format rules recorded under "Charsets" in `docs/scummc-gotchas.md`, charset
+  paragraph in `README.md` rewritten, `mkoutline.py` part of `make assets`.  Progress counters
+  unchanged (98/125): this was a polish round, not a checklist task.
 
 ---
 
