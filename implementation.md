@@ -813,6 +813,31 @@ Each step must pass with mouse only; then repeat with keyboard only.
   paragraph in `README.md` rewritten, `mkoutline.py` part of `make assets`.  Progress counters
   unchanged (98/125): this was a polish round, not a checklist task.
 
+- **2026-12-11 (round 29) — Array leak and the F5 crash.**  Two runtime bugs from the user's
+  playthrough: `ERROR: (5:12:0x146): Out of array pointers, 100 max!` after Renze -> CVJS ->
+  Annejan, and `readArray: invalid array 110 (0)!` when pressing F5.  Both diagnosed in the
+  ScummVM sources (`engines/scumm/script_v6.cpp`, `engines/scumm/gfx_gui.cpp`), not guessed.
+  (1) `name[0] = "literal"` compiles to op 0xA4/0xCD (`SO_ASSIGN_STRING`), which calls
+  `defineArray(...)` - it allocates a fresh array on every run.  The openquest idiom used in every
+  question menu allocated the string first and *dropped* it whenever the topic was already asked
+  (`if(asked) sentence = 0;`), so each rebuilt menu burned one of the 100 MAXS array slots; Renze's
+  13-entry menu alone burned 78.  All menus now build a string only for entries they actually show
+  (`sentence = 0; unless(ResRoom::askedX) sentence[0] = "..."; Dialog::dialogAdd(sentence);`) in
+  `hall_left.scc` (13 entries), `hall_mid.scc` (Cavac, CVJS, Annejan) and `outside.scc` (drink
+  menu); the dead `char* nothing` placeholder variables are gone, `switch()` indexes are unchanged
+  because a `0` entry still occupies its slot.  `Dialog::dialogClear()`/`dialogRemove()` copy the
+  entry into a local before `undim()` - `undim()` needs the variable holding the array id, and
+  `undim(dialogList[i])` reads an array member as a variable number.  (2) v6
+  `getBannerColor(i)` is `readArray(110, 0, i)` and ScummVM asks for indices up to 49 for the
+  pause banner, F5 main menu and the quit/restart boxes; `ResRoom::main()` now dims 56 entries of
+  `VAR_GUI_COLORS` (var 110) with the light `VERB_COLOR` in the text slots (2, 32, 25 + 6*b) and
+  `VERB_BACK_COLOR` for fills and frame lines.  `SLD_FLAGS += -max-array 160` adds headroom only
+  (MAXS block verified: `a0 00` at offset 9+12 of `scummc6.000`); it is not the fix.
+  ScummC has no `%` operator and no `+=` - the colour loop steps with `i = i + 6`.  The earlier
+  advice in `docs/scummc-gotchas.md` ("this is the real openquest idiom, do not fix it") was wrong
+  and is replaced by a new "Arrays and strings" section.  `make all` + `make tentacle` clean; md5
+  references refreshed.  Progress counters unchanged (98/125): crash fixes, no checklist item ticked.
+
 ---
 
 ## 11. Open questions for the user
@@ -843,6 +868,9 @@ Each step must pass with mouse only; then repeat with keyboard only.
 3. Walk the §2.10 walkthrough end to end and tick the Phase 2–10 acceptance items. Anything that
    looks wrong is a *polish* task, not a blocker: the plan is to reach a playable state first
    (vending-machine art explicitly deferred).
+4. Regression-test the round 29 crash fixes: talk through every topic of Renze, Cavac, CVJS and
+   Annejan (ask everything twice where possible), buy both drinks, then press F5 and use the
+   pause/quit boxes.  No `Out of array pointers` and no `readArray: invalid array 110` may appear.
 4. Headless checks that always work: `make -C /home/cavac/src/discordmeet all` and
    `make -C /home/cavac/src/discordmeet detect`.
 5. Then Phase 11 (music, text pass, visual pass) and Phase 12 (playtest checklist, all-DONE

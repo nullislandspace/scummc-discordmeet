@@ -234,10 +234,7 @@ room HallLeft {
     // hardware documentation at docs.tanmatsu.cloud.
     script talkRenze() {
         char* sentence;
-        char* nothing;
         int done,i;
-
-        nothing = 0;
 
         if(!metRenze) {
             metRenze = 1;
@@ -252,89 +249,75 @@ room HallLeft {
 
             Dialog::dialogClear(1);
 
-            sentence[0] = "Processor?";
-            if(ResRoom::askedCpu)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedCpu)
+                sentence[0] = "Processor?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Storage?";
-            if(ResRoom::askedStorage)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedStorage)
+                sentence[0] = "Storage?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Screen?";
-            if(ResRoom::askedScreen)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedScreen)
+                sentence[0] = "Screen?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Connectors?";
-            if(ResRoom::askedPorts)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedPorts)
+                sentence[0] = "Connectors?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Wifi and bluetooth?";
-            if(ResRoom::askedRadio)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedRadio)
+                sentence[0] = "Wifi and bluetooth?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "LoRa?";
-            if(ResRoom::askedLora)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedLora)
+                sentence[0] = "LoRa?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Keyboard?";
-            if(ResRoom::askedKeys)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedKeys)
+                sentence[0] = "Keyboard?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Sound?";
-            if(ResRoom::askedSound)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedSound)
+                sentence[0] = "Sound?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Other chips?";
-            if(ResRoom::askedBoard)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedBoard)
+                sentence[0] = "Other chips?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Size and weight?";
-            if(ResRoom::askedSize)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedSize)
+                sentence[0] = "Size and weight?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Battery?";
-            if(ResRoom::askedBattery)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedBattery)
+                sentence[0] = "Battery?";
+            Dialog::dialogAdd(sentence);
 
-            sentence[0] = "Open source?";
-            if(ResRoom::askedOpen)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
             sentence = 0;
+            unless(ResRoom::askedOpen)
+                sentence[0] = "Open source?";
+            Dialog::dialogAdd(sentence);
 
             // The new talking point: at least three facts and the money.
-            sentence[0] = "Shut up and take my money!";
-            if(ResRoom::offeredMoney || ResRoom::renzeFacts < 3 || !ResRoom::usedAtm)
-                Dialog::dialogAdd(nothing);
-            else
-                Dialog::dialogAdd(sentence);
             sentence = 0;
+            if(!ResRoom::offeredMoney && ResRoom::renzeFacts >= 3 && ResRoom::usedAtm)
+                sentence[0] = "Shut up and take my money!";
+            Dialog::dialogAdd(sentence);
 
+            sentence = 0;
             sentence[0] = "That's all. Thanks.";
             Dialog::dialogAdd(sentence);
-            sentence = 0;
 
             Dialog::dialogStart(VERB_COLOR,VERB_HI_COLOR);
             do breakScript() while(selectedSentence < 0);

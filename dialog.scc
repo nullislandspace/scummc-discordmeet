@@ -40,6 +40,7 @@ room Dialog {
 
     script dialogRemove(int idx, int kill) {
         int i;
+        char* j;
 
         if(idx < 0 || idx >= numDialog) {
             dbgPrint("Dialog index out of range: %i{idx}");
@@ -47,8 +48,12 @@ room Dialog {
         }
         if(dialogList[idx]) {
             numActiveDialog--;
-            if(kill)
-                undim(dialogList[idx]);
+            if(kill) {
+                // undim() takes the variable that holds the array id, not an
+                // array member: copy the entry out first.
+                j = dialogList[idx];
+                undim(j);
+            }
             dialogList[idx] = 0;
         }
         for(i = idx+1 ; i < numDialog ; i++)

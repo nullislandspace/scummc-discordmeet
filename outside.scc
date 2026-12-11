@@ -103,7 +103,6 @@ room Outside {
 
     script buyDrink() {
         char* sentence;
-        char* nothing;
         int choice;
 
         if(!ResRoom::stockAlm && !ResRoom::stockBeer) {
@@ -119,22 +118,20 @@ room Outside {
         }
 
         // All three entries are always added so the switch() below can keep
-        // fixed indexes; an entry that is not available becomes empty.
-        nothing = 0;
-
+        // fixed indexes; an entry that is not available is added as 0.  The
+        // string is only built for entries we actually show: assigning a
+        // literal allocates an array that nothing else can free later.
         Dialog::dialogClear(1);
-        sentence[0] = "An AlmZudler, please.";
-        if(ResRoom::stockAlm)
-            Dialog::dialogAdd(sentence);
-        else
-            Dialog::dialogAdd(nothing);
-        sentence = 0;
 
-        sentence[0] = "A beer, please.";
+        sentence = 0;
+        if(ResRoom::stockAlm)
+            sentence[0] = "An AlmZudler, please.";
+        Dialog::dialogAdd(sentence);
+
+        sentence = 0;
         if(ResRoom::stockBeer)
-            Dialog::dialogAdd(sentence);
-        else
-            Dialog::dialogAdd(nothing);
+            sentence[0] = "A beer, please.";
+        Dialog::dialogAdd(sentence);
         sentence = 0;
 
         sentence[0] = "Nothing, thanks.";

@@ -27,8 +27,29 @@ checkout belongs here.
   script"*.
 - A room must declare every `sound` it references.  A sound declared in `ResRoom` (which is
   `loadRoom`ed *and* `lockRoom`ed at boot) can be used from any room as `ResRoom::doorSnd`.
-- `sentence[0] = "..."; Dialog::dialogAdd(sentence); sentence = 0;` is the real openquest
-  idiom for handing a string to a script parameter.  Do not "fix" it.
+
+## Arrays and strings (this is where the crashes were)
+
+- **`name[0] = "literal"` allocates a new array every time it runs.**  ScummC compiles it to
+  op 0xA4 sub 0xCD (`SO_ASSIGN_STRING`), which does `defineArray(array, kStringArray, 0, len+1)`.
+  So the openquest idiom
+  `sentence[0] = "X"; if(unavailable) sentence = 0; Dialog::dialogAdd(sentence); sentence = 0;`
+  leaks one array per unavailable entry, per menu rebuild: the string exists but nothing ever
+  holds its id, so nothing can free it.
+- Fix: build the string only when the entry is really shown, and always hand it to `dialogAdd()`
+  (a `0` entry keeps the fixed index for the `switch()` below):
+  `sentence = 0; unless(ResRoom::askedCpu) sentence[0] = "Processor?"; Dialog::dialogAdd(sentence);`
+- Arrays run out: `Out of array pointers, 100 max!` comes from `findFreeArrayId()`, and 100 is
+  sld's default `max-array` (`MAXS` block).  `SLD_FLAGS += -max-array 160` in the Makefile is
+  headroom only - the leak itself is fixed at the call sites.
+- **`undim()` takes the variable that holds the array id, never an array member.**  Write
+  `j = dialogList[i]; undim(j);`.  `undim(dialogList[i])` reads a member as if it were a var
+  number and fails.
+- **F5 / pause / quit boxes need array 110** (`VAR_GUI_COLORS`).  v6's `getBannerColor(i)` is
+  `readArray(110, 0, i)`; without the array ScummVM aborts with
+  `readArray: invalid array 110 (0)!`.  `ResRoom::main()` dims 56 entries (ScummVM asks up to
+  index 49): text slots (`2`, `32`, and `25 + 6*b`) light, everything else the dark verb fill.
+- ScummC has **no `%` (modulo) operator** and no `+=`.  Step a loop with `i = i + 6`.
 
 ## Charsets (fonts, two-tone glyphs)
 

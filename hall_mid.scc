@@ -168,10 +168,7 @@ room HallMiddle {
 
     script talkCavac() {
         char* sentence;
-        char* nothing;
         int done,i;
-
-        nothing = 0;
 
         // No drink, no answers.
         unless(ResRoom::gaveCavac) {
@@ -190,21 +187,14 @@ room HallMiddle {
 
             Dialog::dialogClear(1);
 
-            sentence[0] = "What is GraceLoader?";
-            if(ResRoom::askedGrace)
-                sentence = 0;
+            sentence = 0;
+            unless(ResRoom::askedGrace)
+                sentence[0] = "What is GraceLoader?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
-            sentence[0] = "What is SynthEngine3D?";
-            if(ResRoom::askedSynth)
-                sentence = 0;
-            Dialog::dialogAdd(sentence);
-            sentence = 0;
-
-            sentence[0] = "What is source code management?";
-            if(ResRoom::askedScm)
-                sentence = 0;
+            unless(ResRoom::askedScm)
+                sentence[0] = "What is source code management?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
@@ -290,10 +280,7 @@ room HallMiddle {
 
     script talkCvjs() {
         char* sentence;
-        char* nothing;
         int done,i;
-
-        nothing = 0;
 
         if(!metCvjs) {
             metCvjs = 1;
@@ -308,15 +295,14 @@ room HallMiddle {
 
             Dialog::dialogClear(1);
 
-            sentence[0] = "What is LoRa?";
-            if(ResRoom::askedCvjsLora)
-                sentence = 0;
+            sentence = 0;
+            unless(ResRoom::askedCvjsLora)
+                sentence[0] = "What is LoRa?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
-            sentence[0] = "What is Meshcore?";
-            if(ResRoom::askedMesh)
-                sentence = 0;
+            unless(ResRoom::askedMesh)
+                sentence[0] = "What is Meshcore?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
@@ -384,10 +370,7 @@ room HallMiddle {
 
     script talkAnnejan() {
         char* sentence;
-        char* nothing;
         int done,i;
-
-        nothing = 0;
 
         unless(ResRoom::gaveAnnejan) {
             actorSay(annejan,"Sorry. I've been talking since eight in the morning.");
@@ -403,21 +386,19 @@ room HallMiddle {
 
             Dialog::dialogClear(1);
 
-            sentence[0] = "How do I develop a game quickly?";
-            if(ResRoom::askedQuick)
-                sentence = 0;
+            sentence = 0;
+            unless(ResRoom::askedQuick)
+                sentence[0] = "How do I develop a game quickly?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
-            sentence[0] = "What do I need to develop a game?";
-            if(ResRoom::askedNeed)
-                sentence = 0;
+            unless(ResRoom::askedNeed)
+                sentence[0] = "What do I need to develop a game?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
-            sentence[0] = "How do I make a good game?";
-            if(ResRoom::askedGood)
-                sentence = 0;
+            unless(ResRoom::askedGood)
+                sentence[0] = "How do I make a good game?";
             Dialog::dialogAdd(sentence);
             sentence = 0;
 

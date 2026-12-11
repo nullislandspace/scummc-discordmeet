@@ -471,6 +471,8 @@ room ResRoom {
     // ------------------------------------------------------------------
 
     script main(int bootParam) {
+        int i;
+
         VAR_MAINMENU_KEY = 319;     // F5: ScummVM menu
         VAR_TALKSTOP_KEY = 46;      // '.': skip text
         VAR_RESTART_KEY = 322;      // F8: restart
@@ -506,6 +508,19 @@ room ResRoom {
 
         // actor id -> object id map
         dimInt(actorObject,0x10);
+
+        // ScummVM's v6 GUI banners read array 110 (VAR_GUI_COLORS): the pause
+        // menu, the F5 main menu and the yes/no boxes all call
+        // getBannerColor(index) -> readArray(110, 0, index).  Without this
+        // array F5 dies with "readArray: invalid array 110 (0)".  Highest
+        // index ScummVM asks for is 49, so 56 entries with a little slack.
+        dimInt(VAR_GUI_COLORS,56);
+        for(i = 0 ; i < 56 ; i++)
+            VAR_GUI_COLORS[i] = VERB_BACK_COLOR;       // fill and frame lines
+        VAR_GUI_COLORS[2] = VERB_COLOR;                // pause banner text
+        VAR_GUI_COLORS[32] = VERB_COLOR;               // quit/restart label
+        for(i = 25 ; i < 56 ; i = i + 6)
+            VAR_GUI_COLORS[i] = VERB_COLOR;            // banner 0..5 text
 
         euros = 0;
         stockBeer = 1;

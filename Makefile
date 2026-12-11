@@ -38,6 +38,15 @@ override GAME_DIR := .
 
 include $(MAK_DIR)/example.mak
 
+### MAXS limits
+#
+# sld's default max-array is 100 and every string assigned with
+# "name[0] = \"...\"" is a dynamically allocated array.  All menus now build
+# their strings only when the entry is shown, so nothing leaks; the extra
+# slots are headroom for the menus, not a way to hide a leak.
+
+SLD_FLAGS += -max-array 160
+
 ### Costumes
 #
 # tools/mkcost.py writes costumes/<name>.scost; example.mak turns each of them
