@@ -50,6 +50,14 @@ checkout belongs here.
   `readArray: invalid array 110 (0)!`.  `ResRoom::main()` dims 56 entries (ScummVM asks up to
   index 49): text slots (`2`, `32`, and `25 + 6*b`) light, everything else the dark verb fill.
 - ScummC has **no `%` (modulo) operator** and no `+=`.  Step a loop with `i = i + 6`.
+- **Question menus are positional, and nothing enforces it.**  Entries are added between
+  `Dialog::dialogClear()` and `Dialog::dialogStart()` in a fixed order and read back with the
+  `R_*`/`C_*`/`V_*`/`A_*` index defines, so an answered topic becomes a `0` entry that keeps its
+  slot rather than being taken out of the list.  Drop, add or reorder one entry and every answer
+  below it shifts by one slot: Cavac's *"That's all. Thanks."* once played the source code
+  management answer and never left the menu.  **Count and order must match the defines**;
+  `make check-menus` (`tools/menucheck.py`) compares every entry with the `switch()` case that
+  answers it, using the `ResRoom::asked*` flag each side uses as proof of the pairing.
 
 ## Charsets (fonts, two-tone glyphs)
 

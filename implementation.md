@@ -363,6 +363,7 @@ discordmeet/
   costumes/                  # tanja.scost cavac.scost cvjs.scost annejan.scost renze.scost
   sounds/                    # *.voc sources -> *.soun
   tools/                     # asset generators (Python), see §5
+  tools/menucheck.py         # menu index audit (make check-menus)
   builds/                    # (optional) out-of-tree build dirs, gitignored
 ```
 
@@ -433,6 +434,8 @@ assets:
 
 check: all detect
 	@echo "build + detection OK"
+check-menus:
+	$(PYTHON) tools/menucheck.py -v
 ```
 
 Known build gotchas to encode in the Makefile:
@@ -655,6 +658,7 @@ Commands (all plain, no `cd &&` chains; `make` runs outside the sandbox through 
 
 ```sh
 make -C /home/cavac/src/discordmeet check      # build + link + detection
+make -C /home/cavac/src/discordmeet check-menus # every menu entry vs. its switch() case
 make -C /home/cavac/src/discordmeet install    # -> ~/games/discordmeet
 make -C /home/cavac/src/discordmeet test       # md5 regression
 /usr/games/scummvm --detect --path=$HOME/games/discordmeet
@@ -837,6 +841,26 @@ Each step must pass with mouse only; then repeat with keyboard only.
   advice in `docs/scummc-gotchas.md` ("this is the real openquest idiom, do not fix it") was wrong
   and is replaced by a new "Arrays and strings" section.  `make all` + `make tentacle` clean; md5
   references refreshed.  Progress counters unchanged (98/125): crash fixes, no checklist item ticked.
+
+- **2026-12-11 (round 30) — Cavac's menu was one entry short.**  Reported by the user: after a few
+  answers were hidden, the clicked question played a different answer, and *"That's all. Thanks."*
+  played the source code management answer without leaving the menu.  Cause: the menus are
+  **positional** - entries are added in a fixed order and read back through `C_GRACE 0`,
+  `C_SYNTH 1`, `C_SCM 2`, `C_BYE 3` (`hall_mid.scc`), and an answered topic only becomes a `0`
+  entry.  The round 29 leak rewrite had dropped the *"What is SynthEngine3D?"* entry, so the menu
+  had three entries while the switch still expected four: slot 2 held the exit text but hit
+  `case C_SCM`.  Restored the entry (`hall_mid.scc:197`) and audited every menu by hand - Renze 14
+  entries vs. `R_CPU 0 … R_MONEY 12`/`R_BYE 13`, Cavac 4, CVJS 3, Annejan 4, drink menu 3 with
+  literal `choice` numbers and no defines - all correct, fact counters (`i < *_TOPICS`, Renze also
+  excludes `R_MONEY`/`R_BYE`) unaffected.  To stop this class of bug from hiding again: new
+  `tools/menucheck.py` (`make check-menus`, part of `make check`) parses the `#define`s, splits the
+  menu scripts, pairs each entry with the `switch()` case *by position* and proves the pairing with
+  the `ResRoom::asked*` flag the entry hides and the case sets; it also requires every rebuild of a
+  menu loop to add the same list and the top slot to be a `*_BYE`.  Current output: Renze 14, Cavac
+  4, CVJS 3, Annejan 4 ok, drink menu skipped, exit 0.  Contract recorded under "Arrays and
+  strings" in `docs/scummc-gotchas.md`, command added to §8.  `make all` + `tentacle` clean, both
+  md5 references refreshed (only `scummc6.000/.001` and `tentacle.000/.001` changed), installed to
+  `~/games/discordmeet`.  Progress counters unchanged (98/125): bug fix, no checklist item ticked.
 
 ---
 

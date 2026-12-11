@@ -11,6 +11,7 @@
 #   make detect      install, then ask ScummVM to detect the game
 #   make assets      regenerate graphics/sounds with the scripts in tools/
 #   make check       build + install + detection smoke test
+#   make check-menus audit every question menu against its switch() index defines
 #   make test        md5 regression on the unmasked scummc6 build
 #   make install-ref / install-test   md5 regression on the installed files
 #   make playtest    install, then drive the game with tools/xplay and take
@@ -82,8 +83,21 @@ run: install
 detect: install
 	$(SCUMVM) --detect --path=$(INSTALL_DIR)
 
-check: detect
-	@echo "build + detection OK"
+check: detect check-menus
+	@echo "build + detection + menu audit OK"
+
+### Menu index audit
+#
+# The conversation menus are positional: entries are added in a fixed order and
+# read back through the R_*/C_*/V_*/A_* index defines, so a skipped topic is a 0
+# entry rather than a removed one.  Drop or reorder an entry and the answers
+# shift by one slot silently; tools/menucheck.py compares every entry with the
+# switch() case that answers it.
+
+PYTHON ?= python3
+
+check-menus:
+	$(PYTHON) tools/menucheck.py -v
 
 assets:
 	$(MAKE) -C tools all
@@ -117,4 +131,4 @@ install-test: $(INSTALL_FILES)
 	   md5sum < $$f | cut -d ' ' -f 1 ; \
 	done | diff -u $(INSTALL_REF) -
 
-.PHONY: install uninstall run detect check assets costs playtest install-ref install-test
+.PHONY: install uninstall run detect check check-menus assets costs playtest install-ref install-test

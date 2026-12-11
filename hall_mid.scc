@@ -193,6 +193,11 @@ room HallMiddle {
             Dialog::dialogAdd(sentence);
             sentence = 0;
 
+            unless(ResRoom::askedSynth)
+                sentence[0] = "What is SynthEngine3D?";
+            Dialog::dialogAdd(sentence);
+            sentence = 0;
+
             unless(ResRoom::askedScm)
                 sentence[0] = "What is source code management?";
             Dialog::dialogAdd(sentence);
